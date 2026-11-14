@@ -14,9 +14,19 @@
 import _DarlingAppKitShims
 #endif
 
+// GUESS (not in the public documentation, not observed): the Objective-C `+sectionHeaderWithTitle:` is refined for
+// Swift (Darling AppKit's header says NS_REFINED_FOR_SWIFT), and both public spellings are Swift functions of the
+// overlay. Apple's Swift documentation lists both `sectionHeader(title:)` and `sectionHeader(withTitle:)` as static
+// functions of NSMenuItem (macOS 14), and Reminders imports the first and Freeform the second as Swift symbols
+// (rung 5), which an imported Objective-C method would not be. Both forward to the refined method.
 extension NSMenuItem {
     /// A non-interactive item that gives context to the group of items after it.
     public static func sectionHeader(title: String) -> NSMenuItem {
-        return NSMenuItem.sectionHeader(withTitle: title)
+        return NSMenuItem.__sectionHeader(withTitle: title)
+    }
+
+    /// The same item, under the second spelling the documentation lists.
+    public static func sectionHeader(withTitle title: String) -> NSMenuItem {
+        return NSMenuItem.__sectionHeader(withTitle: title)
     }
 }
