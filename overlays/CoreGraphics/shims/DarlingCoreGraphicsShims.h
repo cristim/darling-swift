@@ -12,9 +12,22 @@
 
 #include <CoreGraphics/CGContext.h>
 #include <CoreGraphics/CGGeometry.h>
+#include <CoreGraphics/CGPath.h>
+#include <CoreFoundation/CFArray.h>
 
 void CGContextAddLineToPoint(CGContextRef context, CGFloat x, CGFloat y);
 void CGContextAddArc(CGContextRef context, CGFloat x, CGFloat y, CGFloat radius, CGFloat startAngle, CGFloat endAngle,
                      bool clockwise);
+
+// The path boolean operations (macOS 13). Prototypes are guesses: see CoreGraphics/CGPathBoolean.m in darling-cocotron.
+CGPathRef CGPathCreateCopyByUnioningPath(CGPathRef path, CGPathRef maskPath, bool evenOddFillRule);
+CGPathRef CGPathCreateCopyByIntersectingPath(CGPathRef path, CGPathRef maskPath, bool evenOddFillRule);
+CGPathRef CGPathCreateCopyBySubtractingPath(CGPathRef path, CGPathRef maskPath, bool evenOddFillRule);
+CGPathRef CGPathCreateCopyBySymmetricallyDifferencingPath(CGPathRef path, CGPathRef maskPath, bool evenOddFillRule);
+CGPathRef CGPathCreateCopyByNormalizing(CGPathRef path, bool evenOddFillRule);
+CGPathRef CGPathCreateLineSubtractingPath(CGPathRef path, CGPathRef maskPath, bool evenOddFillRule);
+CGPathRef CGPathCreateLineIntersectingPath(CGPathRef path, CGPathRef maskPath, bool evenOddFillRule);
+CFArrayRef CGPathCreateSeparateComponents(CGPathRef path, bool evenOddFillRule);
+bool CGPathIntersectsPath(CGPathRef path1, CGPathRef path2, bool evenOddFillRule);
 
 #endif
