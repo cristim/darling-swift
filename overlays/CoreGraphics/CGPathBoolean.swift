@@ -9,8 +9,8 @@
 // A real Mac confirms the raw type and values: Int, winding 0, evenOdd 1 (probe symbols_b_probe1.txt lines 15-16).
 //
 // Podcasts imports union, intersection and subtracting. They and the rest of the iOS 16 / macOS 13 operations call the
-// C functions of Darling's CoreGraphics (CGPathCreateCopyByUnioningPath and its siblings, declared in the shims
-// header). Apple documents these operations only as Swift methods of CGPath; the C names and the structure of the
+// C functions of Darling's CoreGraphics (CGPathCreateCopyByUnioningPath and its siblings, declared in CGPath.h, which the
+// shims header includes). Apple documents these operations only as Swift methods of CGPath; the C names and the structure of the
 // results are Darling's own guess (see CoreGraphics/CGPathBoolean.m in darling-cocotron). A NULL result (a path with a
 // NaN or infinite coordinate, or one too complex for the fixed limits) traps with a message, because the Swift methods
 // return a non-optional path; CoreGraphics prints the cause on standard error first.
