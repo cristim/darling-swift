@@ -10,8 +10,9 @@
 //
 // Podcasts imports union, intersection and subtracting. They and the rest of the iOS 16 / macOS 13 operations call the
 // C functions of Darling's CoreGraphics (CGPathCreateCopyByUnioningPath and its siblings, declared in CGPath.h, which the
-// shims header includes). Apple documents these operations only as Swift methods of CGPath; the C names and the structure of the
-// results are Darling's own guess (see CoreGraphics/CGPathBoolean.m in darling-cocotron). A NULL result (a path with a
+// shims header includes). Apple documents these operations only as Swift methods of CGPath; the C names are the ones a real
+// Mac exports (observed, macOS 26.1, probe stubs_f2_probe1), and the result differences are listed in
+// CoreGraphics/CGPathBoolean.m in darling-cocotron. A NULL result (a path with a
 // NaN or infinite coordinate, or one too complex for the fixed limits) traps with a message, because the Swift methods
 // return a non-optional path; CoreGraphics prints the cause on standard error first.
 
@@ -44,19 +45,22 @@ extension CGPath {
 
   public func symmetricDifference(_ other: CGPath, using rule: CGPathFillRule = .winding) -> CGPath {
     return darlingBoolean(
-      "symmetricDifference(_:using:)", CGPathCreateCopyBySymmetricallyDifferencingPath(self, other, rule == .evenOdd))
+      "symmetricDifference(_:using:)", CGPathCreateCopyBySymmetricDifferenceOfPath(self, other, rule == .evenOdd))
   }
 
   public func normalized(using rule: CGPathFillRule = .winding) -> CGPath {
     return darlingBoolean("normalized(using:)", CGPathCreateCopyByNormalizing(self, rule == .evenOdd))
   }
 
+  // A real Mac (macOS 26.1, probe stubs_f2_probe1) exports no C function for the two line operations, and Apple
+  // documents only the Swift methods, so there is nothing public to build them on and nothing observed of their
+  // results. They stop with a message instead of guessing.
   public func lineSubtracting(_ other: CGPath, using rule: CGPathFillRule = .winding) -> CGPath {
-    return darlingBoolean("lineSubtracting(_:using:)", CGPathCreateLineSubtractingPath(self, other, rule == .evenOdd))
+    fatalError("CGPath.lineSubtracting(_:using:): not implemented by Darling's CoreGraphics (no public C function to build it on, result structure not observed)")
   }
 
   public func lineIntersection(_ other: CGPath, using rule: CGPathFillRule = .winding) -> CGPath {
-    return darlingBoolean("lineIntersection(_:using:)", CGPathCreateLineIntersectingPath(self, other, rule == .evenOdd))
+    fatalError("CGPath.lineIntersection(_:using:): not implemented by Darling's CoreGraphics (no public C function to build it on, result structure not observed)")
   }
 
   public func componentsSeparated(using rule: CGPathFillRule = .winding) -> [CGPath] {

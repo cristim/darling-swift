@@ -49,14 +49,5 @@ CGPathAddRect(nested, nil, CGRect(x: 3, y: 3, width: 4, height: 4))
 check(covers(nested.normalized(), 5, 5) && !covers(nested.normalized(using: .evenOdd), 5, 5), "normalized follows the fill rule")
 check(nested.componentsSeparated(using: .evenOdd).count == 1, "a frame with a hole is one component")
 
-let line = CGMutablePath()!
-CGPathMoveToPoint(line, nil, -2, 1)
-CGPathAddLineToPoint(line, nil, 10, 1)
-let mask = square(2, 0, 4)
-let inside = line.lineIntersection(mask), rest = line.lineSubtracting(mask)
-let insideBounds = CGPathGetBoundingBox(inside), restBounds = CGPathGetBoundingBox(rest)
-check(insideBounds.minX == 2 && insideBounds.maxX == 6, "lineIntersection keeps the part inside the mask")
-check(restBounds.minX == -2 && restBounds.maxX == 10, "lineSubtracting keeps the parts outside the mask")
-
 print(failures == 0 ? "ALL PASS" : "\(failures) FAILED")
 exit(failures == 0 ? 0 : 1)
