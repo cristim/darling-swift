@@ -12,6 +12,7 @@
 
 #include <CoreGraphics/CGContext.h>
 #include <CoreGraphics/CGGeometry.h>
+#include <CoreGraphics/CGPath.h> // declares the CGPath boolean operations the overlay calls
 
 void CGContextAddLineToPoint(CGContextRef context, CGFloat x, CGFloat y);
 void CGContextAddArc(CGContextRef context, CGFloat x, CGFloat y, CGFloat radius, CGFloat startAngle, CGFloat endAngle,
