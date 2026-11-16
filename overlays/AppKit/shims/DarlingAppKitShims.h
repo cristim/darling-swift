@@ -61,12 +61,12 @@ typedef enum NSBezelStyle : NSUInteger {
 @interface NSSound : NSObject
 @end
 
-// Darling's +sectionHeaderWithTitle: has no Swift name; this one (sectionHeader(withTitle:)) is what the overlay calls,
-// so it does not clash with the public sectionHeader(title:) the overlay defines.
+// Darling's +sectionHeaderWithTitle: is NS_REFINED_FOR_SWIFT (GUESS, see MenuItem+AppKit.swift): Swift sees it as
+// __sectionHeader(withTitle:), so the overlay can define both public spellings.
 @interface NSApplication : NSObject
 @end
 @interface NSMenuItem : NSObject
-+ (NSMenuItem *)sectionHeaderWithTitle:(NSString *)title;
++ (NSMenuItem *)sectionHeaderWithTitle:(NSString *)title NS_REFINED_FOR_SWIFT;
 @property (readonly, getter=isEnabled) BOOL enabled;
 @property (copy, readonly) NSString *title;
 @end
