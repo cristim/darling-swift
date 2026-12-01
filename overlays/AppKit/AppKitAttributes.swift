@@ -31,11 +31,7 @@
 // defined: no analysed app has demanded them yet.
 
 @_exported import Foundation
-#if DARLING_APPKIT_CLANG_MODULE
 import AppKit
-#else
-import _DarlingAppKitShims
-#endif
 
 @available(macOS 12, *)
 extension AttributeScopes {

@@ -1,7 +1,5 @@
 // AttributeScopes.AppKitAttributes and FontAttribute through the AppKit overlay, under Darling.
-// Build with -import-objc-header tests/appkit_attributes.h.
 import AppKit
-import _DarlingAppKitShims
 
 var failures = 0
 func check(_ condition: Bool, _ label: String) {
