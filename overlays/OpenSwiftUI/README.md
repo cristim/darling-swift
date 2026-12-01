@@ -32,6 +32,8 @@ Upstream did not take the Darling adaptations (its maintainer asked for the SDK,
 - `OpenAttributeGraph/0001`, `0002`: compile out what needs API Darling's overlays lack (`archiveJSON`, the Network debug client).
 - `OpenAttributeGraph/0003` to `0005`: the graph context (values stored in the graph, rules evaluated, weak, indirect and offset attributes forwarded, callback closures retained), which is a set of TODO stubs upstream, including two fixes found by running an application: an indirect attribute evaluates its dependency before it is read (no `AnyGesture` ran before), and `@State`, `@Environment` and `@Binding` fields of a view are found (`OAGTypeApplyFields2` finds nothing).
 - `OpenAttributeGraph/0006`: `OAGGraphSetValue` no longer notifies invalidation, which with the fields installed made an endless chain of empty transactions at 100% CPU.
+- `OpenAttributeGraph/0007`: a rule attribute is evaluated on its first read even if a value was assigned before (the child of `Optional` and `_ConditionalContent` is such a rule), so everything inside an `if` no longer stays stale after the first `@State` update.
+- `OpenSwiftUI/0015`: the macOS switch of a `Toggle` sends its action (the binding was never written); it also needs darling-cocotron#1168 (NSSwitch method signatures).
 - `OpenSwiftUI/0013`, `0014`: **Darling-specific stand-ins that make `Button` and `Slider` behave beyond what upstream implements** (a tap on a `Button`'s label runs its action; the system slider style is an `NSSlider`), until upstream has them.
 - `OpenRenderBox/0001`: the public CoreGraphics path API instead of three private functions that Darling's CoreGraphics gets with darling-cocotron#1125; it can go once Darling's pin of cocotron has that.
 
