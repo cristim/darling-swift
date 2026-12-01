@@ -1,6 +1,5 @@
 // NSCollectionViewDiffableDataSource and NSTableViewDiffableDataSource from the AppKit overlay, under Darling.
 import AppKit
-import _DarlingAppKitShims
 
 var failures = 0
 func check(_ condition: Bool, _ label: String) {

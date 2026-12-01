@@ -26,11 +26,7 @@
 // sectionIdentifier(forRow:), row(forSectionIdentifier:) and the Reference classes.
 
 @_exported import Foundation
-#if DARLING_APPKIT_CLANG_MODULE
 @_exported import AppKit
-#else
-import _DarlingAppKitShims
-#endif
 
 /// Provides the items of an `NSCollectionView` from a snapshot of identifiers.
 open class NSCollectionViewDiffableDataSource<SectionIdentifierType: Hashable, ItemIdentifierType: Hashable>: NSObject {
