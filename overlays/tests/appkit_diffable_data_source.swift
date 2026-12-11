@@ -101,4 +101,11 @@ _ = tableReader.tableView(tableView, viewFor: column, row: 1)
 check(cellRequests.count == 1 && cellRequests[0] == (1, 2), "table: the cell provider gets the row and the identifier")
 check(tableReader.tableView(tableView, viewFor: column, row: 9) == nil, "table: no view outside the snapshot")
 
+// defaultRowAnimation is a stored, overridable property; apply does not read it.
+check(table.defaultRowAnimation == .effectFade, "table: defaultRowAnimation starts at the fade effect")
+table.defaultRowAnimation = .slideUp
+check(table.defaultRowAnimation == .slideUp, "table: defaultRowAnimation is settable")
+table.apply(snapshot)
+check(table.defaultRowAnimation == .slideUp && table.numberOfRows(in: tableView) == 3, "table: apply leaves defaultRowAnimation alone")
+
 if failures != 0 { exit(1) }

@@ -22,7 +22,9 @@
 // method descriptor imply it); that apply stores the snapshot and reloads; that a table has one row per item (no
 // section header rows); that the table class installs itself as delegate only when the table has none (Darling's
 // NSTableView asks its delegate for cell views); that a missing item from the provider traps.
-// Left out because no application imports them: rowViewProvider, sectionHeaderViewProvider, defaultRowAnimation,
+// defaultRowAnimation is stored and never used, because apply reloads without animation. GUESS: its initial value
+// (.effectFade); the public interface declares the property and no default.
+// Left out because no application imports them: rowViewProvider, sectionHeaderViewProvider,
 // sectionIdentifier(forRow:), row(forSectionIdentifier:) and the Reference classes.
 
 @_exported import Foundation
@@ -110,6 +112,9 @@ open class NSTableViewDiffableDataSource<SectionIdentifierType: Hashable, ItemId
     private weak var host: NSTableView?
     private let cellProvider: CellProvider
     private var current = NSDiffableDataSourceSnapshot<SectionIdentifierType, ItemIdentifierType>()
+
+    /// The animation the table view would use for row changes; `apply` does not animate, so it has no effect here.
+    open var defaultRowAnimation: NSTableViewAnimationOptions = .effectFade
 
     public init(tableView: NSTableView, cellProvider: @escaping CellProvider) {
         self.host = tableView
