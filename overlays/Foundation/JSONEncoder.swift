@@ -17,7 +17,9 @@
 // - The .iso8601 date strategies use a Swift RFC 3339 formatter, since Darling's NSISO8601DateFormatter is a stub.
 // - NSNumber is created with Darling's init(integer:)... initializers, booleans are the kCFBooleanTrue/False
 //   singletons, and integer unboxing checks exact representability from the number's type encoding.
-// - NSMutableDictionary/NSMutableArray are used through -setObject:forKey:, -objectForKey: and -count.
+// - NSMutableArray is used through -add: and -count. Keyed containers are _JSONOrderedObject, so keys are written in
+//   the order they were first encoded (swift-foundation's own writer iterates a Dictionary; encode order is a
+//   deterministic subset of what that allows) unless .sortedKeys is set.
 // - There is no Decimal overlay, so Decimal/NSDecimalNumber values are not special-cased.
 
 @_exported import Foundation // Clang module
@@ -336,12 +338,12 @@ private class __JSONEncoder : Encoder {
     // MARK: - Encoder Methods
     public func container<Key>(keyedBy: Key.Type) -> KeyedEncodingContainer<Key> {
         // If an existing keyed container was already requested, return that one.
-        let topContainer: NSMutableDictionary
+        let topContainer: _JSONOrderedObject
         if self.canEncodeNewValue {
             // We haven't yet pushed a container at this level; do so here.
             topContainer = self.storage.pushKeyedContainer()
         } else {
-            guard let container = self.storage.containers.last as? NSMutableDictionary else {
+            guard let container = self.storage.containers.last as? _JSONOrderedObject else {
                 preconditionFailure("Attempt to push new keyed encoding container when already previously encoded at this path.")
             }
 
@@ -394,8 +396,8 @@ private struct _JSONEncodingStorage {
         return self.containers.count
     }
 
-    mutating func pushKeyedContainer() -> NSMutableDictionary {
-        let dictionary = NSMutableDictionary()
+    mutating func pushKeyedContainer() -> _JSONOrderedObject {
+        let dictionary = _JSONOrderedObject()
         self.containers.append(dictionary)
         return dictionary
     }
@@ -427,7 +429,7 @@ private struct _JSONKeyedEncodingContainer<K : CodingKey> : KeyedEncodingContain
     private let encoder: __JSONEncoder
 
     /// A reference to the container we're writing to.
-    private let container: NSMutableDictionary
+    private let container: _JSONOrderedObject
 
     /// The path of coding keys taken to get to this point in encoding.
     private(set) public var codingPath: [CodingKey]
@@ -435,7 +437,7 @@ private struct _JSONKeyedEncodingContainer<K : CodingKey> : KeyedEncodingContain
     // MARK: - Initialization
 
     /// Initializes `self` with the given references.
-    init(referencing encoder: __JSONEncoder, codingPath: [CodingKey], wrapping container: NSMutableDictionary) {
+    init(referencing encoder: __JSONEncoder, codingPath: [CodingKey], wrapping container: _JSONOrderedObject) {
         self.encoder = encoder
         self.codingPath = codingPath
         self.container = container
@@ -458,77 +460,77 @@ private struct _JSONKeyedEncodingContainer<K : CodingKey> : KeyedEncodingContain
     // MARK: - KeyedEncodingContainerProtocol Methods
 
     public mutating func encodeNil(forKey key: Key) throws {
-        self.container.setObject(NSNull(), forKey: _converted(key).stringValue as NSString)
+        self.container.setObject(NSNull(), forKey: _converted(key).stringValue)
     }
     public mutating func encode(_ value: Bool, forKey key: Key) throws {
-        self.container.setObject(self.encoder.box(value), forKey: _converted(key).stringValue as NSString)
+        self.container.setObject(self.encoder.box(value), forKey: _converted(key).stringValue)
     }
     public mutating func encode(_ value: Int, forKey key: Key) throws {
-        self.container.setObject(self.encoder.box(value), forKey: _converted(key).stringValue as NSString)
+        self.container.setObject(self.encoder.box(value), forKey: _converted(key).stringValue)
     }
     public mutating func encode(_ value: Int8, forKey key: Key) throws {
-        self.container.setObject(self.encoder.box(value), forKey: _converted(key).stringValue as NSString)
+        self.container.setObject(self.encoder.box(value), forKey: _converted(key).stringValue)
     }
     public mutating func encode(_ value: Int16, forKey key: Key) throws {
-        self.container.setObject(self.encoder.box(value), forKey: _converted(key).stringValue as NSString)
+        self.container.setObject(self.encoder.box(value), forKey: _converted(key).stringValue)
     }
     public mutating func encode(_ value: Int32, forKey key: Key) throws {
-        self.container.setObject(self.encoder.box(value), forKey: _converted(key).stringValue as NSString)
+        self.container.setObject(self.encoder.box(value), forKey: _converted(key).stringValue)
     }
     public mutating func encode(_ value: Int64, forKey key: Key) throws {
-        self.container.setObject(self.encoder.box(value), forKey: _converted(key).stringValue as NSString)
+        self.container.setObject(self.encoder.box(value), forKey: _converted(key).stringValue)
     }
     public mutating func encode(_ value: UInt, forKey key: Key) throws {
-        self.container.setObject(self.encoder.box(value), forKey: _converted(key).stringValue as NSString)
+        self.container.setObject(self.encoder.box(value), forKey: _converted(key).stringValue)
     }
     public mutating func encode(_ value: UInt8, forKey key: Key) throws {
-        self.container.setObject(self.encoder.box(value), forKey: _converted(key).stringValue as NSString)
+        self.container.setObject(self.encoder.box(value), forKey: _converted(key).stringValue)
     }
     public mutating func encode(_ value: UInt16, forKey key: Key) throws {
-        self.container.setObject(self.encoder.box(value), forKey: _converted(key).stringValue as NSString)
+        self.container.setObject(self.encoder.box(value), forKey: _converted(key).stringValue)
     }
     public mutating func encode(_ value: UInt32, forKey key: Key) throws {
-        self.container.setObject(self.encoder.box(value), forKey: _converted(key).stringValue as NSString)
+        self.container.setObject(self.encoder.box(value), forKey: _converted(key).stringValue)
     }
     public mutating func encode(_ value: UInt64, forKey key: Key) throws {
-        self.container.setObject(self.encoder.box(value), forKey: _converted(key).stringValue as NSString)
+        self.container.setObject(self.encoder.box(value), forKey: _converted(key).stringValue)
     }
     public mutating func encode(_ value: String, forKey key: Key) throws {
-        self.container.setObject(self.encoder.box(value), forKey: _converted(key).stringValue as NSString)
+        self.container.setObject(self.encoder.box(value), forKey: _converted(key).stringValue)
     }
     
     public mutating func encode(_ value: Float, forKey key: Key) throws {
         // Since the float may be invalid and throw, the coding path needs to contain this key.
         self.encoder.codingPath.append(key)
         defer { self.encoder.codingPath.removeLast() }
-        self.container.setObject(try self.encoder.box(value), forKey: _converted(key).stringValue as NSString)
+        self.container.setObject(try self.encoder.box(value), forKey: _converted(key).stringValue)
     }
 
     public mutating func encode(_ value: Double, forKey key: Key) throws {
         // Since the double may be invalid and throw, the coding path needs to contain this key.
         self.encoder.codingPath.append(key)
         defer { self.encoder.codingPath.removeLast() }
-        self.container.setObject(try self.encoder.box(value), forKey: _converted(key).stringValue as NSString)
+        self.container.setObject(try self.encoder.box(value), forKey: _converted(key).stringValue)
     }
 
     public mutating func encode<T : Encodable>(_ value: T, forKey key: Key) throws {
         self.encoder.codingPath.append(key)
         defer { self.encoder.codingPath.removeLast() }
-        self.container.setObject(try self.encoder.box(value), forKey: _converted(key).stringValue as NSString)
+        self.container.setObject(try self.encoder.box(value), forKey: _converted(key).stringValue)
     }
 
     public mutating func nestedContainer<NestedKey>(keyedBy keyType: NestedKey.Type, forKey key: Key) -> KeyedEncodingContainer<NestedKey> {
         let containerKey = _converted(key).stringValue
-        let dictionary: NSMutableDictionary
-        if let existingContainer = self.container.object(forKey: containerKey as NSString) {
+        let dictionary: _JSONOrderedObject
+        if let existingContainer = self.container.object(forKey: containerKey) {
             precondition(
-                existingContainer is NSMutableDictionary,
+                existingContainer is _JSONOrderedObject,
                 "Attempt to re-encode into nested KeyedEncodingContainer<\(Key.self)> for key \"\(containerKey)\" is invalid: non-keyed container already encoded for this key"
             )
-            dictionary = existingContainer as! NSMutableDictionary
+            dictionary = existingContainer as! _JSONOrderedObject
         } else {
-            dictionary = NSMutableDictionary()
-            self.container.setObject(dictionary, forKey: containerKey as NSString)
+            dictionary = _JSONOrderedObject()
+            self.container.setObject(dictionary, forKey: containerKey)
         }
 
         self.codingPath.append(key)
@@ -541,7 +543,7 @@ private struct _JSONKeyedEncodingContainer<K : CodingKey> : KeyedEncodingContain
     public mutating func nestedUnkeyedContainer(forKey key: Key) -> UnkeyedEncodingContainer {
         let containerKey = _converted(key).stringValue
         let array: NSMutableArray
-        if let existingContainer = self.container.object(forKey: containerKey as NSString) {
+        if let existingContainer = self.container.object(forKey: containerKey) {
             precondition(
                 existingContainer is NSMutableArray,
                 "Attempt to re-encode into nested UnkeyedEncodingContainer for key \"\(containerKey)\" is invalid: keyed container/single value already encoded for this key"
@@ -549,7 +551,7 @@ private struct _JSONKeyedEncodingContainer<K : CodingKey> : KeyedEncodingContain
             array = existingContainer as! NSMutableArray
         } else {
             array = NSMutableArray()
-            self.container.setObject(array, forKey: containerKey as NSString)
+            self.container.setObject(array, forKey: containerKey)
         }
 
         self.codingPath.append(key)
@@ -632,7 +634,7 @@ private struct _JSONUnkeyedEncodingContainer : UnkeyedEncodingContainer {
         self.codingPath.append(_JSONKey(index: self.count))
         defer { self.codingPath.removeLast() }
 
-        let dictionary = NSMutableDictionary()
+        let dictionary = _JSONOrderedObject()
         self.container.add(dictionary)
 
         let container = _JSONKeyedEncodingContainer<NestedKey>(referencing: self.encoder, codingPath: self.codingPath, wrapping: dictionary)
@@ -899,7 +901,7 @@ private extension __JSONEncoder {
             for (key, value) in dict {
                 self.codingPath.append(_JSONKey(stringValue: key, intValue: nil))
                 defer { self.codingPath.removeLast() }
-                result.setObject(try box(value), forKey: key as NSString)
+                result.setObject(try box(value), forKey: key)
             }
         } catch {
             // If the value pushed a container before throwing, pop it back off to restore state.
@@ -978,7 +980,7 @@ private class __JSONReferencingEncoder : __JSONEncoder {
         case array(NSMutableArray, Int)
 
         /// Referencing a specific key in a dictionary container.
-        case dictionary(NSMutableDictionary, String)
+        case dictionary(_JSONOrderedObject, String)
     }
 
     // MARK: - Properties
@@ -1001,10 +1003,13 @@ private class __JSONReferencingEncoder : __JSONEncoder {
     }
 
     /// Initializes `self` by referencing the given dictionary container in the given encoder.
-    init(referencing encoder: __JSONEncoder, key: CodingKey, convertedKey: __shared CodingKey, wrapping dictionary: NSMutableDictionary) {
+    init(referencing encoder: __JSONEncoder, key: CodingKey, convertedKey: __shared CodingKey, wrapping dictionary: _JSONOrderedObject) {
         self.encoder = encoder
         self.reference = .dictionary(dictionary, convertedKey.stringValue)
         super.init(options: encoder.options, codingPath: encoder.codingPath)
+
+        // Take the key's place now: the value is written when this encoder is deallocated, which can be after later keys.
+        dictionary.reserveKey(convertedKey.stringValue)
 
         self.codingPath.append(key)
     }
@@ -1034,7 +1039,7 @@ private class __JSONReferencingEncoder : __JSONEncoder {
             array.insert(value, at: index)
 
         case .dictionary(let dictionary, let key):
-            dictionary.setObject(value, forKey: key as NSString)
+            dictionary.setObject(value, forKey: key)
         }
     }
 }

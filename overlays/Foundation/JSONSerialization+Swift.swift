@@ -25,6 +25,35 @@ internal final class _JSONUnsignedNumber : NSObject {
     }
 }
 
+/// A string-keyed JSON object that keeps the order its keys were first set in; JSONEncoder's keyed containers.
+/// An NSMutableDictionary would write them in hash order.
+internal final class _JSONOrderedObject : NSObject {
+    /// Stands in for a key whose value is not written yet (superEncoder). Reads see it as absent and the writer skips it.
+    private static let reserved = NSObject()
+
+    private(set) var keys: [String] = []
+    private var values: [String: Any] = [:]
+
+    func setObject(_ object: Any, forKey key: String) {
+        if values.updateValue(object, forKey: key) == nil { keys.append(key) }
+    }
+
+    func object(forKey key: String) -> Any? {
+        guard let value = values[key], (value as AnyObject) !== Self.reserved else { return nil }
+        return value
+    }
+
+    /// Fixes the position of `key` now; a value set later keeps it.
+    func reserveKey(_ key: String) {
+        if values[key] == nil { setObject(Self.reserved, forKey: key) }
+    }
+
+    /// The keys with values, in order.
+    var entries: [(key: String, value: Any)] {
+        keys.compactMap { key in object(forKey: key).map { (key, $0) } }
+    }
+}
+
 internal enum _JSONSerialization {
     struct WritingOptions {
         var prettyPrinted = false
@@ -81,6 +110,8 @@ internal enum _JSONSerialization {
                 writeString(string)
             case is NSNull:
                 append("null")
+            case let object as _JSONOrderedObject:
+                try writeEntries(object.entries, depth: depth)
             case let dictionary as NSDictionary:
                 try writeDictionary(dictionary, depth: depth)
             case let array as NSArray:
@@ -153,6 +184,12 @@ internal enum _JSONSerialization {
                 }
                 entries.append((key, value))
             }
+            try writeEntries(entries, depth: depth)
+        }
+
+        /// Writes an object's entries: sorted when `sortedKeys` is set, otherwise in the order given.
+        mutating func writeEntries(_ unsorted: [(key: String, value: Any)], depth: Int) throws {
+            var entries = unsorted
             if options.sortedKeys {
                 // The order JSONSerialization's sortedKeys uses for apps built against these SDKs.
                 let order = NSStringCompareOptions([.numeric, .caseInsensitive, .forcedOrdering])
