@@ -43,10 +43,42 @@ foreach(name IN LISTS SWIFT_REWRITE_NAMES)
 	list(APPEND change_args -change "@rpath/libswift${name}.dylib" "/usr/lib/swift/libswift${name}.dylib")
 endforeach()
 
+# Overlays that extend a prebuilt library instead of replacing it. The prebuilt is x86_64 only, so it cannot be re-exported
+# from the overlay. The overlay's own file is replaced after linking (prebuilt_fatten.cmake) by a fat file of its
+# non-x86_64 slices and the rewritten prebuilt, and its install(TARGETS) then installs that file: x86_64 keeps
+# exactly the prebuilt and every other architecture gets the overlay.
+set(PREBUILT_FATTENED Accelerate simd)
+
 set(rewritten)
 set(unchanged)
 foreach(dylib IN LISTS DYLIBS)
 	get_filename_component(file "${dylib}" NAME)
+	string(REGEX REPLACE "^libswift(.*)\\.dylib$" "\\1" modname "${file}")
+	if (modname IN_LIST PREBUILT_FATTENED AND TARGET swift${modname})
+		set(x86 "${CMAKE_CURRENT_BINARY_DIR}/prebuilt/${file}.x86_64")
+		string(REGEX REPLACE "\\.dylib$" "" ident "${file}")
+		set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${dylib}")
+		add_custom_command(
+			OUTPUT "${x86}"
+			COMMAND "${CMAKE_COMMAND}" -E make_directory "${CMAKE_CURRENT_BINARY_DIR}/prebuilt"
+			COMMAND "${CMAKE_COMMAND}" -E copy "${dylib}" "${x86}"
+			COMMAND $<TARGET_FILE:install_name_tool_host> -id "/usr/lib/swift/${file}" ${change_args} "${x86}"
+			COMMAND $<TARGET_FILE:adhoc-sign> "--identifier=${ident}" "${x86}"
+			DEPENDS "${dylib}" install_name_tool_host adhoc-sign
+			COMMENT "Giving ${file} absolute dependency paths"
+			VERBATIM
+		)
+		add_custom_target(swift_prebuilt_${modname} DEPENDS "${x86}")
+		add_dependencies(swift${modname} swift_prebuilt_${modname} lipo)
+		add_custom_command(TARGET swift${modname} POST_BUILD
+			COMMAND "${CMAKE_COMMAND}"
+				"-DLIPO=${CMAKE_BINARY_DIR}/src/external/cctools-port/cctools/misc/lipo"
+				"-DOVERLAY=$<TARGET_FILE:swift${modname}>" "-DPREBUILT=${x86}"
+				-P "${CMAKE_CURRENT_SOURCE_DIR}/prebuilt_fatten.cmake"
+			COMMENT "Merging the prebuilt ${file} into the overlay"
+			VERBATIM)
+		continue()
+	endif()
 	set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${dylib}")
 	if (IS_SYMLINK "${dylib}")
 		list(APPEND unchanged "${dylib}")
