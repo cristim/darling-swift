@@ -315,6 +315,26 @@ public enum UTHardwareColor: Sendable, Hashable, Codable {
 	}
 }
 
+// Underscore device types, not in the public interface; CoreDevice and Xcode 26.3 bind them. Identifiers are as observed
+// on macOS 26.1 (black-box probe X90); Darling's type table supplies the description and conformances.
+extension UTType {
+	// GUESS: Apple's getters never fail. When Darling's type table lacks the identifier (an old table without
+	// com.apple.visionpro or com.apple.homepod), the type is exported on the fly under the closest supertype X90 observed.
+	private static func _device(_ identifier: String, supertype: String? = nil) -> UTType {
+		if let reference = UTTypeReference(identifier) { return UTType(_reference: reference) }
+		return UTType(exportedAs: identifier, conformingTo: supertype.flatMap { UTType($0) })
+	}
+
+	public static var _mac: UTType { _device("com.apple.mac", supertype: "public.computer") }
+	public static var _iPad: UTType { _device("com.apple.ipad", supertype: "com.apple.ios-device") }
+	public static var _iPhone: UTType { _device("com.apple.iphone", supertype: "com.apple.ios-device") }
+	public static var _iPodTouch: UTType { _device("com.apple.ipod", supertype: "com.apple.ios-device") }
+	public static var _appleTV: UTType { _device("com.apple.apple-tv") }
+	public static var _appleWatch: UTType { _device("com.apple.watch") }
+	public static var _appleVisionPro: UTType { _device("com.apple.visionpro", supertype: "com.apple.device") }
+	public static var _homePod: UTType { _device("com.apple.homepod", supertype: "com.apple.ios-device") }
+}
+
 extension URL {
 	/// Appends `partialName`, then the preferred filename extension of `contentType` unless the name already ends in an
 	/// extension of a type that conforms to it (or the type has no preferred extension). The result is a directory URL
