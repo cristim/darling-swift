@@ -333,6 +333,28 @@ extension UTType {
 	public static var _appleWatch: UTType { _device("com.apple.watch") }
 	public static var _appleVisionPro: UTType { _device("com.apple.visionpro", supertype: "com.apple.device") }
 	public static var _homePod: UTType { _device("com.apple.homepod", supertype: "com.apple.ios-device") }
+
+	// GUESS: Darling has no per-model table, so a model code resolves to its family type (families from probes X90/X90c,
+	// nil color). Apple's init never returns nil (unknown codes give com.apple.device); the color is ignored.
+	public init?(_deviceModelCode modelCode: String, enclosureColor: UTHardwareColor?) {
+		// Darling returns a dynamic type for an unknown tag, so only a declared match counts.
+		if let exact = UTType(tag: modelCode, tagClass: UTTagClass(rawValue: "com.apple.device-model-code"), conformingTo: nil),
+			!exact.isDynamic {
+			self = exact
+			return
+		}
+		switch String(modelCode.prefix { $0.isLetter }) {
+		case "Mac", "Macintosh", "MacBook", "MacBookPro", "MacBookAir", "iMac", "Macmini", "MacPro": self = UTType._mac
+		case "iPhone": self = UTType._iPhone
+		case "iPad": self = UTType._iPad
+		case "iPod": self = UTType._iPodTouch
+		case "AppleTV": self = UTType._appleTV
+		case "Watch": self = UTType._appleWatch
+		case "RealityDevice": self = UTType._appleVisionPro
+		case "AudioAccessory": self = UTType._homePod
+		default: self = UTType("com.apple.device") ?? UTType(exportedAs: "com.apple.device")
+		}
+	}
 }
 
 extension URL {

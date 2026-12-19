@@ -30,4 +30,21 @@ for (name, type, identifier, supertypes) in cases {
 		check(Set(supertypes).isSubset(of: actual), "\(name) conforms to \(supertypes)")
 	}
 }
+
+// init?(_deviceModelCode:enclosureColor:), mangled as CoreDevice binds it. Apple never returns nil (probes X90, X90c).
+@_silgen_name("$s22UniformTypeIdentifiers6UTTypeV16_deviceModelCode14enclosureColorACSgSS_AA010UTHardwareI0OSgtcfC")
+func deviceModelCodeInit(_ code: String, _ color: UTHardwareColor?) -> UTType?
+check(deviceModelCodeInit("x", nil)?.identifier == "com.apple.device", "model code x is com.apple.device")
+check(deviceModelCodeInit("", nil)?.identifier == "com.apple.device", "empty model code is com.apple.device")
+// The family map does not depend on the tag table, so compare against the statics.
+let families: [(String, UTType)] = [
+	("Macintosh", ._mac), ("Mac16,1", ._mac), ("MacBookPro18,3", ._mac), ("iMac21,1", ._mac), ("iPhone17,1", ._iPhone), ("iPad14,1", ._iPad), ("iPod9,1", ._iPodTouch),
+	("AppleTV11,1", ._appleTV), ("Watch7,1", ._appleWatch), ("RealityDevice14,1", ._appleVisionPro),
+	("AudioAccessory6,1", ._homePod),
+]
+for (code, expected) in families {
+	// GUESS: a table-present tag match may be a more specific type that conforms to the family type.
+	let actual = deviceModelCodeInit(code, nil)
+	check(actual.map { $0.identifier == expected.identifier || $0.conforms(to: expected) } == true, "model code \(code) is or conforms to \(expected.identifier)")
+}
 exit(failures == 0 ? 0 : 1)
