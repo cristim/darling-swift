@@ -48,4 +48,15 @@ check(embedding.neighbors(for: [0.0, 1.0], maximumCount: 5).isEmpty, "neighbors(
 
 check(NLEmbedding.wordEmbedding(for: .english) == nil, "wordEmbedding(for:) is nil without embedding data")
 
+check(embedding.distance(between: "a", and: "b") == Double.greatestFiniteMagnitude,
+      "distance(between:and:) is the no-model distance")
+
+var writeError: Error?
+do {
+    try NLEmbedding.write([:], language: nil, revision: 1, to: URL(fileURLWithPath: "/nonexistent/embedding"))
+} catch {
+    writeError = error
+}
+check(writeError.map { $0._code } == NSFileWriteUnknownError && writeError.map { $0._domain } == NSCocoaErrorDomain, "write(_:language:revision:to:) throws NSFileWriteUnknownError")
+
 print(failures == 0 ? "natural_language_embedding: ALL PASSED" : "natural_language_embedding: \(failures) FAILED")
