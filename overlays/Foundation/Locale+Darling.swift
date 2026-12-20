@@ -10,7 +10,7 @@
 //
 //===----------------------------------------------------------------------===//
 
-// Darling reimplementation of the four accessors that reach the Locale.Language, Locale.Region and
+// Darling reimplementation of the three accessors that reach the Locale.Language, Locale.Region and
 // Locale.Currency types vendored from swift-foundation's Locale+Components.swift and Locale+Language.swift.
 //
 // Upstream implements them in FoundationInternationalization (Locale+Components_ICU.swift and the _Locale
