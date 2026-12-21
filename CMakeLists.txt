@@ -280,6 +280,9 @@ if (SWIFT_TOOLCHAIN_FOUND)
 	# SwiftASN1Internal (private framework): swift-asn1 under that module name, from src/external/swift-asn1.
 	include(overlays/SwiftASN1Internal/swiftasn1internal.cmake)
 
+	# CollectionsInternal (private framework): swift-collections as one module under that name, from src/external/swift-collections.
+	include(overlays/CollectionsInternal/collectionsinternal.cmake)
+
 
 
 	# DeviceSpecSupport.framework (private): the device specification schema of the CoreDevice frameworks.
