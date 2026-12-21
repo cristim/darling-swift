@@ -277,6 +277,9 @@ if (SWIFT_TOOLCHAIN_FOUND)
 	# InternalSwiftProtobuf (private framework): swift-protobuf under that module name, from src/external/swift-protobuf.
 	include(overlays/InternalSwiftProtobuf/internalswiftprotobuf.cmake)
 
+	# SwiftASN1Internal (private framework): swift-asn1 under that module name, from src/external/swift-asn1.
+	include(overlays/SwiftASN1Internal/swiftasn1internal.cmake)
+
 
 
 	# DeviceSpecSupport.framework (private): the device specification schema of the CoreDevice frameworks.
