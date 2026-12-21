@@ -234,6 +234,20 @@ called `Dictionary.swift`, and upstream's `Predicate/Expressions/Dictionary.swif
 `tests/predicate.swift` evaluates the expansion of `#Predicate` written out through the `PredicateExpressions.build_*`
 builders (one and two inputs), the `Predicate<URL>` that SwiftUI binds, the literals `Predicate.true` and `.false`, `Sequence.filter(_:)` and the expression description.
 
+## SortDescriptor and String.StandardComparator
+
+`SortDescriptor`, `String.StandardComparator` (`.lexical`, `.localized`, `.localizedStandard`) and the bridge to
+`NSSortDescriptor` come from `FoundationInternationalization/String/SortDescriptor.swift` and `String+SortComparator.swift`
+of swift-foundation at `swift-6.3.3-RELEASE` (Apache License v2.0 with Runtime Library Exception; the headers are kept,
+`NOTICE-swift-foundation.txt` applies). They are reused through a build-time rewrite, `Foundation/sort-rewrite.cmake`, not
+copied into the overlay; only upstream's public source was used, no Apple binary or private header.
+
+The rewrite turns each `#if FOUNDATION_FRAMEWORK` line into `#if true` in a copy under the build directory: 16 lines in
+`SortDescriptor.swift`, 8 in `String+SortComparator.swift`. Those regions hold the `NSObject` key-path initializers, `.localized`,
+`.localizedStandard` and `NSSortDescriptor.init(_: SortDescriptor)`, which use `NSSortDescriptor`, `NSString`'s comparators and
+`KeyPath._kvcKeyPathString`, all public API that Darling has. Another count stops the configuration with a `FATAL_ERROR`.
+`KeyPathComparator.swift` is not compiled. The conversion `NSPredicate.init?(Predicate)` is a separate file and is not part of this.
+
 ## Morphology
 
 swift-foundation does not include `Morphology` or `InflectionRule`; `Foundation/Morphology.swift` comes from

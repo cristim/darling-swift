@@ -133,6 +133,20 @@ if (SWIFT_TOOLCHAIN_FOUND)
 	foreach(file IN LISTS SWIFT_FOUNDATION_ESSENTIALS_FILES SWIFT_FOUNDATION_INTERNATIONALIZATION_FILES)
 		list(APPEND FOUNDATION_UPSTREAM_SOURCES "${SWIFT_FOUNDATION_SOURCE_DIR}/Sources/${file}")
 	endforeach()
+	# SortDescriptor and String.StandardComparator are compiled from rewritten copies (overlays/Foundation/sort-rewrite.cmake).
+	set(FOUNDATION_SORT_COPY "${CMAKE_CURRENT_BINARY_DIR}/foundation-sort-src")
+	set(FOUNDATION_SORT_SOURCES "${FOUNDATION_SORT_COPY}/SortDescriptor.swift" "${FOUNDATION_SORT_COPY}/String+SortComparator.swift")
+	add_custom_command(
+		OUTPUT ${FOUNDATION_SORT_SOURCES}
+		COMMAND "${CMAKE_COMMAND}" -DSOURCE_DIR=${SWIFT_FOUNDATION_SOURCE_DIR}/Sources -DOUTPUT_DIR=${FOUNDATION_SORT_COPY}
+			-P "${OVERLAYS}/Foundation/sort-rewrite.cmake"
+		DEPENDS "${SWIFT_FOUNDATION_SOURCE_DIR}/Sources/FoundationInternationalization/String/SortDescriptor.swift"
+			"${SWIFT_FOUNDATION_SOURCE_DIR}/Sources/FoundationInternationalization/String/String+SortComparator.swift"
+			"${OVERLAYS}/Foundation/sort-rewrite.cmake"
+		COMMENT "Rewriting SortDescriptor.swift and String+SortComparator.swift for the Foundation overlay"
+		VERBATIM
+	)
+	list(APPEND FOUNDATION_UPSTREAM_SOURCES ${FOUNDATION_SORT_SOURCES})
 	file(GLOB CMARK_SOURCES "${SWIFT_CMARK_SOURCE_DIR}/src/*.c" "${SWIFT_CMARK_SOURCE_DIR}/extensions/*.c")
 	set(cmark_includes_0 "${SWIFT_CMARK_SOURCE_DIR}/src/include")
 	set(cmark_includes_1 "${SWIFT_CMARK_SOURCE_DIR}/extensions/include")
