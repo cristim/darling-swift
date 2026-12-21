@@ -274,6 +274,9 @@ if (SWIFT_TOOLCHAIN_FOUND)
 	set_property(TARGET swiftArgumentParserInternal APPEND PROPERTY
 		LINK_DEPENDS "${CMAKE_CURRENT_BINARY_DIR}/argumentparser-unexported.txt")
 
+	# InternalSwiftProtobuf (private framework): swift-protobuf under that module name, from src/external/swift-protobuf.
+	include(overlays/InternalSwiftProtobuf/internalswiftprotobuf.cmake)
+
 
 
 	# DeviceSpecSupport.framework (private): the device specification schema of the CoreDevice frameworks.
