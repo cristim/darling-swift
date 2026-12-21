@@ -147,6 +147,20 @@ if (SWIFT_TOOLCHAIN_FOUND)
 		VERBATIM
 	)
 	list(APPEND FOUNDATION_UPSTREAM_SOURCES ${FOUNDATION_SORT_SOURCES})
+	# NSPredicateConversion.swift is likewise compiled from a rewritten copy (overlays/Foundation/predicate-rewrite.cmake); it is
+	# not in swift-foundation-sources.cmake, so it is not compiled twice.
+	set(FOUNDATION_PREDICATE_COPY "${CMAKE_CURRENT_BINARY_DIR}/foundation-predicate-src")
+	set(FOUNDATION_PREDICATE_SOURCES "${FOUNDATION_PREDICATE_COPY}/NSPredicateConversion.swift")
+	add_custom_command(
+		OUTPUT ${FOUNDATION_PREDICATE_SOURCES}
+		COMMAND "${CMAKE_COMMAND}" -DSOURCE_DIR=${SWIFT_FOUNDATION_SOURCE_DIR}/Sources -DOUTPUT_DIR=${FOUNDATION_PREDICATE_COPY}
+			-P "${OVERLAYS}/Foundation/predicate-rewrite.cmake"
+		DEPENDS "${SWIFT_FOUNDATION_SOURCE_DIR}/Sources/FoundationEssentials/Predicate/NSPredicateConversion.swift"
+			"${OVERLAYS}/Foundation/predicate-rewrite.cmake"
+		COMMENT "Rewriting NSPredicateConversion.swift for the Foundation overlay"
+		VERBATIM
+	)
+	list(APPEND FOUNDATION_UPSTREAM_SOURCES ${FOUNDATION_PREDICATE_SOURCES})
 	file(GLOB CMARK_SOURCES "${SWIFT_CMARK_SOURCE_DIR}/src/*.c" "${SWIFT_CMARK_SOURCE_DIR}/extensions/*.c")
 	set(cmark_includes_0 "${SWIFT_CMARK_SOURCE_DIR}/src/include")
 	set(cmark_includes_1 "${SWIFT_CMARK_SOURCE_DIR}/extensions/include")

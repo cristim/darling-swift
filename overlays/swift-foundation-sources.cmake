@@ -69,7 +69,6 @@ set(SWIFT_FOUNDATION_ESSENTIALS_FILES
 	"FoundationEssentials/Predicate/Expressions/Types.swift"
 	"FoundationEssentials/Predicate/Expressions/UnaryMinus.swift"
 	"FoundationEssentials/Predicate/KeyPath+Inspection.swift"
-	"FoundationEssentials/Predicate/NSPredicateConversion.swift"
 	"FoundationEssentials/Predicate/Predicate+Description.swift"
 	"FoundationEssentials/Predicate/Predicate.swift"
 	"FoundationEssentials/Predicate/PredicateBindings.swift"

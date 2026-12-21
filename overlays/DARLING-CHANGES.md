@@ -220,10 +220,11 @@ had no `Predicate` type: a program or framework that names `Predicate<...>` (for
 metadata) bound `_$s10Foundation9PredicateVMa`, which nothing exported.
 
 Parts that upstream compiles only for Apple's Foundation framework (`FOUNDATION_FRAMEWORK`) stay out, as for the other
-upstream files: the conversion to and from `NSPredicate` and `NSExpression`, the `Codable` archiving of
+upstream files: the `Codable` archiving of
 `Predicate` (its conformance and the keypath allow list; the expressions stay `Codable`, but `PredicateExpressions.KeyPath`
 throws "not supported" when encoding or decoding), `PredicateEvaluate`
-(`#Predicate` calling another predicate) and `StringCaseInsensitiveCompare`. `Predicate` therefore has no `Codable`
+(`#Predicate` calling another predicate) and `StringCaseInsensitiveCompare`. (The conversion to `NSPredicate` and
+`NSExpression` is compiled, see below.) `Predicate` therefore has no `Codable`
 conformance here. `PredicateExpressions.VariableID` takes its numbers from `LockedState` (already in the list): the
 `Synchronization` branch of `PredicateExpression.swift` is compiled only off Darwin or with the framework flag.
 
@@ -246,7 +247,29 @@ The rewrite turns each `#if FOUNDATION_FRAMEWORK` line into `#if true` in a copy
 `SortDescriptor.swift`, 8 in `String+SortComparator.swift`. Those regions hold the `NSObject` key-path initializers, `.localized`,
 `.localizedStandard` and `NSSortDescriptor.init(_: SortDescriptor)`, which use `NSSortDescriptor`, `NSString`'s comparators and
 `KeyPath._kvcKeyPathString`, all public API that Darling has. Another count stops the configuration with a `FATAL_ERROR`.
-`KeyPathComparator.swift` is not compiled. The conversion `NSPredicate.init?(Predicate)` is a separate file and is not part of this.
+`KeyPathComparator.swift` is not compiled. The conversion `NSPredicate.init?(Predicate)` is a separate file, see the next section.
+
+## NSPredicate.init?(Predicate) and NSExpression.init?(Expression)
+
+`FoundationEssentials/Predicate/NSPredicateConversion.swift` of swift-foundation at `swift-6.3.3-RELEASE` (Apache License
+v2.0 with Runtime Library Exception, `NOTICE-swift-foundation.txt` applies) is reused through the build-time rewrite
+`Foundation/predicate-rewrite.cmake`, and is removed from `swift-foundation-sources.cmake` so it is not compiled twice.
+Sources: upstream's public source and Darling's own `NSExpression`; no Apple binary, private header or disassembly. The
+rewrite has four rules and stops the build with `FATAL_ERROR` if any exact count differs:
+
+1. `#if FOUNDATION_FRAMEWORK` and `#if canImport(Foundation_Private.NSExpression)` (one each) become `#if true`.
+2. `internal import Foundation_Private.NSExpression` becomes `_SwiftFoundationOverlayShims`; `...NSPredicate` is dropped. The
+   shim (`shims/FoundationOverlayShims.h`) declares `+[NSExpression expressionForSymbolicString:]`, which Darling implements
+   (`src/NSExpression.m`) but which is not public Apple API.
+3. `NSKeyPathExpression(operand:andKeyPath:)` and `NSExpression._newKeyPathExpression(for:)` are Apple-private; a key path on
+   a computed operand becomes the public function expression `valueForKeyPath:` on that operand (1 occurrence).
+4. The conversions of `PredicateEvaluate`, `StringCaseInsensitiveCompare`, `StringLocalizedCompare` and
+   `StringLocalizedStandardContains` are removed (blocks of 11, 5, 5 and 5 lines, each found by its header exactly once): their
+   types are not compiled here (see Predicate above; `FoundationInternationalization/Predicate/LocalizedString.swift` is not in
+   the source list). `NSPredicate(predicate)` returns nil for a predicate that uses them.
+
+The conversion needs the public `NSExpression(forConditional:trueExpression:falseExpression:)` and `NSConditionalExpressionType`
+from darling-foundation#381.
 
 ## Morphology
 
