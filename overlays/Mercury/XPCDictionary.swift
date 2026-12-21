@@ -138,13 +138,8 @@ public struct XPCDictionary {
             if CFGetTypeID(value) == CFBooleanGetTypeID() {
                 return xpc_uint64_create(value.boolValue ? 1 : 0)
             }
-            #if DARLING_MERCURY
-            let unsigned = value.unsignedLongLongValue
-            let signed = value.longLongValue
-            #else
             let unsigned = value.uint64Value
             let signed = value.int64Value
-            #endif
             switch UnicodeScalar(UInt8(bitPattern: value.objCType.pointee)) {
             case "f", "d":
                 return xpc_double_create(value.doubleValue)

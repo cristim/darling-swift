@@ -98,13 +98,8 @@ private enum ErrorProperty: Codable {
             if CFGetTypeID(object) == CFBooleanGetTypeID() {
                 self = .bool(object.boolValue)
             } else {
-                #if DARLING_MERCURY
-                let unsigned = object.unsignedLongLongValue
-                let signed = object.longLongValue
-                #else
                 let unsigned = object.uint64Value
                 let signed = object.int64Value
-                #endif
                 switch UnicodeScalar(UInt8(bitPattern: object.objCType.pointee)) {
                 case "f", "d": self = .double(object.doubleValue)
                 case "C", "S", "I", "L", "Q": self = .unsigned(unsigned)
