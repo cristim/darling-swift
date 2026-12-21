@@ -455,3 +455,14 @@ properties. `URLRequest.assumesHTTP3Capable` is an associated object on the NSUR
 bridging carry across; a copy made by other code (`NSURLRequest.copy()`) does not carry it. Not done:
 `URLResourceValues.fileProtection` and `NSURLSessionTaskTransactionMetrics.remotePort` (header lacks the type or the
 name clashes with the NSNumber property).
+
+## simd
+
+`simd/simd.swift` and `simd/Quaternion.swift` come from the simd overlay of
+[swiftlang/swift](https://github.com/swiftlang/swift) at tag `swift-5.2.2-RELEASE` (commit
+`d66af16429153d81a8f5791a6da9d9b3d4b61bc7`), `stdlib/public/Darwin/simd`, Apache License v2.0 with the Runtime
+Library Exception. Upstream keeps them as `.gyb` templates; the files here are the output of `utils/gyb.py` of the same
+tag (`--line-directive ''`), with the licence header kept, and these changes:
+
+- `SIMD2`, `SIMD3` and `SIMD4` `_descriptionAsArray` are `@inlinable internal`, as the macOS SDK's
+  `simd.swiftinterface` declares them.
