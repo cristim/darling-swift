@@ -55,6 +55,16 @@ extension URL.ParseStrategy {
             }
         }
 
+        /// A default string is plain text; the percent-encoded URLComponents setters trap on text that is not
+        /// valid percent-encoding, so encode it with the component's allowed characters first.
+        fileprivate func encodingDefault(_ allowed: CharacterSet) -> ComponentParseStrategy<Component> {
+            if case .defaultValue(let fallback) = self, let text = fallback as? String,
+               let encoded = text.addingPercentEncoding(withAllowedCharacters: allowed) as? Component {
+                return .defaultValue(encoded)
+            }
+            return self
+        }
+
         /// Returns the component or throws when it is required and missing.
         fileprivate func resolve(_ value: Component?, named name: String) throws -> Component? {
             if let value { return value }
@@ -108,14 +118,14 @@ extension URL.ParseStrategy : Foundation.ParseStrategy {
             throw CocoaError(.formatting, userInfo: [NSDebugDescriptionErrorKey: "Not a valid URL string: \(value)"])
         }
         components.scheme = try scheme.resolve(components.scheme, named: "scheme")
-        components.user = try user.resolve(components.user, named: "user")
-        components.password = try password.resolve(components.password, named: "password")
-        components.host = try host.resolve(components.host, named: "host")
+        components.percentEncodedUser = try user.encodingDefault(.urlUserAllowed).resolve(components.percentEncodedUser, named: "user")
+        components.percentEncodedPassword = try password.encodingDefault(.urlPasswordAllowed).resolve(components.percentEncodedPassword, named: "password")
+        components.percentEncodedHost = try host.encodingDefault(.urlHostAllowed).resolve(components.percentEncodedHost, named: "host")
         components.port = try port.resolve(components.port, named: "port")
-        let pathValue = components.path.isEmpty ? nil : components.path
-        components.path = try path.resolve(pathValue, named: "path") ?? ""
-        components.query = try query.resolve(components.query, named: "query")
-        components.fragment = try fragment.resolve(components.fragment, named: "fragment")
+        let pathValue = components.percentEncodedPath.isEmpty ? nil : components.percentEncodedPath
+        components.percentEncodedPath = try path.encodingDefault(.urlPathAllowed).resolve(pathValue, named: "path") ?? ""
+        components.percentEncodedQuery = try query.encodingDefault(.urlQueryAllowed).resolve(components.percentEncodedQuery, named: "query")
+        components.percentEncodedFragment = try fragment.encodingDefault(.urlFragmentAllowed).resolve(components.percentEncodedFragment, named: "fragment")
         guard let url = components.url else {
             throw CocoaError(.formatting, userInfo: [NSDebugDescriptionErrorKey: "Not a valid URL string: \(value)"])
         }
