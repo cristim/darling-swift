@@ -4,6 +4,11 @@
 # (apple/swift tag swift-5.2.2-RELEASE, stdlib/public/Darwin/<Framework>). Included from the parent CMakeLists.txt
 # when the Swift toolchain was found, so ${OVERLAYS} and ${overlay_shims} are set.
 
+# Darling names in DARLING_SWIFT_SDK_OVERLAYS the modules whose framework headers and implementation it carries.
+if (NOT DEFINED DARLING_SWIFT_SDK_OVERLAYS)
+	message(STATUS "DARLING_SWIFT_SDK_OVERLAYS is not set (older darling): the overlays it would list stay prebuilt")
+endif()
+
 add_darling_swift_library(IOKit
 	SOURCES "${OVERLAYS}/IOKit/IOReturn.swift"
 	MODULES Dispatch CoreFoundation ObjectiveC Darwin
@@ -102,6 +107,45 @@ add_darling_swift_library(CoreData
 	FLAGS ${overlay_shims}
 	NATIVE_SOURCES "${OVERLAYS}/CoreData/CoreData.mm"
 	LIBRARIES CoreData Foundation)
+
+# Contacts: the CNError userInfo accessors.
+if (Contacts IN_LIST DARLING_SWIFT_SDK_OVERLAYS)
+	add_darling_swift_library(Contacts
+		SOURCES "${OVERLAYS}/Contacts/CNError.swift"
+		MODULES Foundation CoreGraphics XPC Dispatch CoreFoundation ObjectiveC Darwin
+		WEAK_MODULES Combine
+		FLAGS ${overlay_shims}
+		LIBRARIES Contacts Foundation)
+endif()
+
+# CoreLocation: CLLocationCoordinate2D bridging to NSValue. NSValue.swift is expanded from the gyb source.
+if (CoreLocation IN_LIST DARLING_SWIFT_SDK_OVERLAYS)
+	add_darling_swift_library(CoreLocation
+		SOURCES "${OVERLAYS}/CoreLocation/CLError.swift" "${OVERLAYS}/CoreLocation/NSValue.swift"
+		MODULES Foundation CoreGraphics XPC Dispatch CoreFoundation ObjectiveC Darwin
+		WEAK_MODULES Combine
+		FLAGS ${overlay_shims}
+		LIBRARIES CoreLocation Foundation)
+endif()
+
+# CryptoTokenKit: the TKSmartCard send and withSession wrappers.
+if (CryptoTokenKit IN_LIST DARLING_SWIFT_SDK_OVERLAYS)
+	add_darling_swift_library(CryptoTokenKit
+		SOURCES "${OVERLAYS}/CryptoTokenKit/TKSmartCard.swift"
+		MODULES Foundation CoreGraphics XPC Dispatch CoreFoundation ObjectiveC Darwin
+		WEAK_MODULES Combine
+		FLAGS ${overlay_shims}
+		LIBRARIES CryptoTokenKit Foundation)
+endif()
+
+# OpenCL: clSetKernelArgsListAPPLE, the variadic form over the va_list function.
+if (OpenCL IN_LIST DARLING_SWIFT_SDK_OVERLAYS)
+	add_darling_swift_library(OpenCL
+		SOURCES "${OVERLAYS}/OpenCL/OpenCL.swift"
+		MODULES Dispatch ObjectiveC Darwin
+		FLAGS ${overlay_shims}
+		LIBRARIES OpenCL)
+endif()
 
 # simd: the Equatable and Hashable conformances of simd_quatf and simd_quatd (the rest of the simd Swift API is inlined
 # from the SDK's headers and needs no library). Written from the public simd.swiftinterface.
