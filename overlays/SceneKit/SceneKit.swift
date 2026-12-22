@@ -1,6 +1,19 @@
-// SceneKit Swift overlay for Darling, written from SceneKit's public Swift API documentation and the symbol names
-// apps import. The geometry initializers follow Apple's swift-5.0-RELEASE stdlib/public/SDK/SceneKit/SceneKit.swift.gyb
-// (Apache-2.0 with the Runtime Library Exception).
+//===----------------------------------------------------------------------===//
+//
+// This source file is part of the Swift.org open source project
+//
+// Copyright (c) 2014 - 2017 Apple Inc. and the Swift project authors
+// Licensed under Apache License v2.0 with Runtime Library Exception
+//
+// See https://swift.org/LICENSE.txt for license information
+// See https://swift.org/CONTRIBUTORS.txt for the list of Swift project authors
+//
+//===----------------------------------------------------------------------===//
+
+// SceneKit Swift overlay for Darling, adapted from Apple's swift-5.0-RELEASE
+// stdlib/public/SDK/SceneKit/SceneKit.swift.gyb (the geometry initializers, vector and matrix conversions and
+// NSValue bridging) and from SceneKit's public API documentation (SCNBoundingVolume's bounds). Modifications for Darling
+// are copyright Cristian Magherusan-Stanciu and the Darling project, under the same licence.
 //
 // Intentionally partial. It covers the conversions between SCNVector3/SCNVector4, the Swift SIMD types and CGFloat,
 // the CATransform3D/simd matrix conversions, SCNBoundingVolume's boundingBox and boundingSphere, and the
@@ -8,8 +21,11 @@
 // SCNVector3 and SCNVector4 bridge to NSValue; SCNSceneSource gets entryWithIdentifier(_:withClass:).
 
 @_exported import Foundation
+@_exported import SceneKit
 import CoreGraphics
-import _DarlingSceneKitShims
+import simd
+
+public typealias SCNFloat = CGFloat
 
 // MARK: - SCNVector3
 
@@ -152,13 +168,13 @@ extension SCNBoundingVolume {
 		get {
 			var minimum = SCNVector3(x: 0, y: 0, z: 0)
 			var maximum = SCNVector3(x: 0, y: 0, z: 0)
-			_ = getBoundingBoxMin(&minimum, max: &maximum)
+			_ = __getBoundingBoxMin(&minimum, max: &maximum)
 			return (minimum, maximum)
 		}
 		set {
 			var minimum = newValue.min
 			var maximum = newValue.max
-			setBoundingBoxMin(&minimum, max: &maximum)
+			__setBoundingBoxMin(&minimum, max: &maximum)
 		}
 	}
 
@@ -166,7 +182,7 @@ extension SCNBoundingVolume {
 	public var boundingSphere: (center: SCNVector3, radius: Float) {
 		var centre = SCNVector3(x: 0, y: 0, z: 0)
 		var radius: CGFloat = 0
-		_ = getBoundingSphereCenter(&centre, radius: &radius)
+		_ = __getBoundingSphereCenter(&centre, radius: &radius)
 		return (centre, Float(radius))
 	}
 }
@@ -273,6 +289,6 @@ extension SCNSceneSource {
 	// Traps if the entry is not a T, as SceneKit's does. Darling's SCNSceneSource is a class stub: until it implements
 	// -entryWithIdentifier:withClass:, the call logs "Stub called" and this returns nil.
 	public func entryWithIdentifier<T: AnyObject>(_ uid: String, withClass entryClass: T.Type) -> T? {
-		return __entry(withIdentifier: uid, withClass: entryClass) as! T?
+		return __entry(withIdentifier: uid, with: entryClass) as! T?
 	}
 }
