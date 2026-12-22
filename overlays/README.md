@@ -31,6 +31,7 @@ Swift.org toolchains stopped shipping the Darwin SDK overlays, so the copies in 
 | `libswiftVision` | `swift-5.2.2-RELEASE`, `stdlib/public/Darwin/Vision`, unmodified | Built when the main repository lists it in `DARLING_SWIFT_SDK_OVERLAYS`; see `SDK-FRAMEWORK-OVERLAYS.md` |
 | `libswiftGLKit` | `swift-5.2.2-RELEASE`, `stdlib/public/Darwin/GLKit`, expanded from gyb | Built when the main repository lists it in `DARLING_SWIFT_SDK_OVERLAYS`; see `SDK-FRAMEWORK-OVERLAYS.md` |
 | `libswiftMetalKit` | `swift-5.2.2-RELEASE`, `stdlib/public/Darwin/MetalKit`, one force unwrap added | Built when the main repository lists it in `DARLING_SWIFT_SDK_OVERLAYS`; see `SDK-FRAMEWORK-OVERLAYS.md` |
+| `libswiftSafariServices` | `swift-5.2.2-RELEASE`, `stdlib/public/Darwin/SafariServices` and its shim header, unmodified | Built when the main repository lists it in `DARLING_SWIFT_SDK_OVERLAYS`; see `SDK-FRAMEWORK-OVERLAYS.md` |
 
 Sources from the Swift project are licensed under the Apache License v2.0 with Runtime Library Exception. `os/`, `XPC/`, `Dispatch/Darling+NewerSDK.swift`, `Dispatch/include/swift/Runtime/Debug.h` and `tests/` were written for Darling.
 

@@ -328,3 +328,15 @@ if (DARLING_SCENEKIT_OVERLAY)
 else ()
 	message(STATUS "SceneKit overlay is not built: SCNBoundingVolume.h lacks the NS_REFINED_FOR_SWIFT bounds methods (darlinghq/darling#4615); installing the prebuilt libswiftSceneKit.dylib")
 endif ()
+
+# SafariServices: SFSafariServicesAvailable. Darling has no Safari and defines neither of the two symbols the function
+# reads, so they are left to flat lookup (-U; the header declares them weak imports) and it answers false.
+if (SafariServices IN_LIST DARLING_SWIFT_SDK_OVERLAYS)
+	add_darling_swift_library(SafariServices
+		SOURCES "${OVERLAYS}/SafariServices/SafariServices.swift"
+		MODULES Foundation CoreGraphics XPC Dispatch CoreFoundation ObjectiveC Darwin
+		WEAK_MODULES Combine
+		FLAGS ${overlay_shims}
+		LINK_FLAGS -Wl,-U,__SFSafariServicesAvailable -Wl,-U,__SFSafariServicesVersion
+		LIBRARIES SafariServices Foundation)
+endif()
