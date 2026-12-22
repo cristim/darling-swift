@@ -269,6 +269,13 @@ endif()
 if (SpriteKit IN_LIST DARLING_SWIFT_SDK_OVERLAYS)
 	add_darling_swift_library(SpriteKit
 		SOURCES "${OVERLAYS}/SpriteKit/SpriteKit.swift" "${OVERLAYS}/SpriteKit/SpriteKitQuickLooks.swift"
+endif()
+
+# MetalKit: newMeshes(asset:device:) and the throwing vertex descriptor conversions. Its objects autolink the AppKit
+# overlay, so this block follows it.
+if (MetalKit IN_LIST DARLING_SWIFT_SDK_OVERLAYS)
+	add_darling_swift_library(MetalKit
+		SOURCES "${OVERLAYS}/MetalKit/MetalKit.swift"
 		MODULES AppKit simd QuartzCore DeveloperToolsSupport Foundation CoreGraphics CoreText UniformTypeIdentifiers XPC
 			Dispatch CoreFoundation ObjectiveC Darwin
 		WEAK_MODULES Combine
@@ -291,4 +298,6 @@ if (MapKit IN_LIST DARLING_SWIFT_SDK_OVERLAYS)
 		message(WARNING "MapKit is in DARLING_SWIFT_SDK_OVERLAYS but there is no swiftCoreLocation target: "
 			"libswiftMapKit is not built from source and the prebuilt is kept")
 	endif()
+
+		LIBRARIES MetalKit ModelIO Metal Foundation)
 endif()
