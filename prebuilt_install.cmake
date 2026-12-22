@@ -23,11 +23,12 @@ if (lfs_pointers)
 		"installed and `git lfs install` done): its LFS objects are in the darling-swift repository's store, not in the "
 		"parent repository's.")
 endif()
+
 # Names (after libswift) of libraries an overlay may name through @rpath: the prebuilt ones and the ones built from source.
 # CoreData is built from source (overlays/sdk-frameworks.cmake) but the prebuilt GLKit, MapKit, SceneKit, ... overlays
 # name it, so it is listed here.
 set(SWIFT_REWRITE_NAMES
-	Darwin ObjectiveC CoreFoundation CoreGraphics Dispatch Foundation os XPC IOKit CoreAudio CoreMedia Compression WebKit CoreData QuartzCore Accelerate simd NaturalLanguage
+	Darwin ObjectiveC CoreFoundation CoreGraphics Dispatch Foundation os XPC IOKit CoreAudio CoreMedia Compression WebKit CoreData QuartzCore Accelerate simd NaturalLanguage SceneKit
 	_errno _DarwinFoundation1 _DarwinFoundation2 _DarwinFoundation3 _math _signal _stdio _time sys_time unistd)
 foreach(dylib IN LISTS DYLIBS)
 	get_filename_component(name "${dylib}" NAME_WE)
