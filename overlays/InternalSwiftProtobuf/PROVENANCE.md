@@ -4,7 +4,7 @@
 |---|---|
 | Upstream | <https://github.com/apple/swift-protobuf> |
 | Fork used as the submodule | <https://github.com/cristim/darling-swift-protobuf> at `src/external/swift-protobuf` |
-| Tag | **TODO: 1.35.1 is provisional** (commit `5596511fce902e649c403cd4d6d5da1254f142b7`). The release the original library was built from is not known; see "Choosing the tag" |
+| Tag | `1.33.3` (commit `c169a5744230951031770e27e475ff6eefe51f9d`), chosen by the measurement in "Choosing the tag" |
 | Licence | Apache-2.0 with the Runtime Library Exception (`LICENSE.txt` of the checkout) |
 | Use | `Sources/SwiftProtobuf` is compiled into the Swift module `InternalSwiftProtobuf` and linked as `/System/Library/PrivateFrameworks/InternalSwiftProtobuf.framework`. No upstream file is copied into this repository |
 
@@ -26,6 +26,15 @@ ExistentialAny`, `-DBinaryDelimitedStreams`, and the library evolution of `add_d
 ## Choosing the tag
 
 Measured against the export names of the original library (`exports/`), on evolution builds with the changes above
-made by hand: 1.44.0 builds with the rewrites; before them it had 43 names missing and 88 extra. The counts of the
-rewritten build, and of 1.33.3, 1.35.1, 1.37.0 and 1.40.0, were not measured yet. Pick the tag with the fewest missing
-names (`overlays/tests/internal-swift-exports.py`), then replace the TODO above and the gitlink.
+(missing / extra names):
+
+| Tag | Missing | Extra |
+|---|---|---|
+| 1.44.0 | 40 | 88 |
+| 1.40.0 | 40 | 75 |
+| 1.37.0 | 40 | 16 |
+| 1.35.1 | 0 | 14 |
+| 1.33.3 | 0 | 5 |
+
+1.33.3 has the fewest of both, so it is the pinned tag. The 40 names missing from 1.37.0 onwards are not in the
+original library. The 5 extra names of 1.33.3 are not exported by it.
