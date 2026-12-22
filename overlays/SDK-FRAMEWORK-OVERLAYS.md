@@ -114,3 +114,24 @@ Sources: `stdlib/public/Darwin/SpriteKit` at the tag above (Apache License 2.0 w
 headers that import the other frameworks' delegate protocols.
 Sources: `stdlib/public/Darwin/MapKit` at the tag above (Apache License 2.0 with Runtime Library Exception). Built only when the main repository lists
 `MapKit` in `DARLING_SWIFT_SDK_OVERLAYS`. `tests/mapkit.swift` and `tests/mapkit.exports` cover it.
+
+## Photos
+
+The `PHProjectChangeRequest.removeAssets` overloads, unmodified. `PHChange.swift` has no macOS declarations.
+Sources: `stdlib/public/Darwin/Photos` at the tag above (Apache License 2.0 with Runtime Library Exception), headers kept. Built only when the main repository lists
+`Photos` in `DARLING_SWIFT_SDK_OVERLAYS`. The test calls nothing: it looks the mangled names up with `dlsym`, since calls bind lazily. `tests/photos.exports` lists the exports. A program that imports both Photos and Foundation does not compile until
+Darling's `Photos/NSProgressReporting.h` stops redeclaring Foundation's protocol, so the test does not compile yet.
+
+## Vision
+
+`VNFaceLandmarkRegion2D.normalizedPoints` and `pointsInImage(imageSize:)`, unmodified.
+Sources: `stdlib/public/Darwin/Vision` at the tag above (Apache License 2.0 with Runtime Library Exception), headers kept. Built only when the main repository lists
+`Vision` in `DARLING_SWIFT_SDK_OVERLAYS`. The test calls nothing: it looks the mangled names up with `dlsym`, since calls bind lazily. `tests/vision.exports` lists the exports.
+
+## GLKit
+
+Element subscripts of the GLKit vector, matrix and quaternion types.
+Sources: `stdlib/public/Darwin/GLKit` at the tag above (Apache License 2.0 with Runtime Library Exception), headers kept. Built only when the main repository lists
+`GLKit` in `DARLING_SWIFT_SDK_OVERLAYS`. `GLKMath.swift` is `GLKMath.swift.gyb` expanded with
+`utils/gyb.py --line-directive ''` of the same tag and not edited. `tests/glkit.swift` reads every element of every
+type; `tests/glkit.exports` lists the exports.

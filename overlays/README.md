@@ -26,6 +26,9 @@ Swift.org toolchains stopped shipping the Darwin SDK overlays, so the copies in 
 | `libswiftAVFoundation` | `swift-5.2.2-RELEASE`, `stdlib/public/Darwin/AVFoundation`, `NSValue.swift.gyb` expanded | Built when the main repository lists it in `DARLING_SWIFT_SDK_OVERLAYS`; one `unsignedIntValue` edit (`SDK-FRAMEWORK-OVERLAYS.md`) |
 | `libswiftSpriteKit` | `swift-5.2.2-RELEASE`, `stdlib/public/Darwin/SpriteKit`, unmodified | Built when the main repository lists it in `DARLING_SWIFT_SDK_OVERLAYS`; see `SDK-FRAMEWORK-OVERLAYS.md` |
 | `libswiftMapKit` | `swift-5.2.2-RELEASE`, `stdlib/public/Darwin/MapKit`, unmodified | Built when the main repository lists it in `DARLING_SWIFT_SDK_OVERLAYS`; see `SDK-FRAMEWORK-OVERLAYS.md` |
+| `libswiftPhotos` | `swift-5.2.2-RELEASE`, `stdlib/public/Darwin/Photos`, unmodified | Built when the main repository lists it in `DARLING_SWIFT_SDK_OVERLAYS`; see `SDK-FRAMEWORK-OVERLAYS.md` |
+| `libswiftVision` | `swift-5.2.2-RELEASE`, `stdlib/public/Darwin/Vision`, unmodified | Built when the main repository lists it in `DARLING_SWIFT_SDK_OVERLAYS`; see `SDK-FRAMEWORK-OVERLAYS.md` |
+| `libswiftGLKit` | `swift-5.2.2-RELEASE`, `stdlib/public/Darwin/GLKit`, expanded from gyb | Built when the main repository lists it in `DARLING_SWIFT_SDK_OVERLAYS`; see `SDK-FRAMEWORK-OVERLAYS.md` |
 
 Sources from the Swift project are licensed under the Apache License v2.0 with Runtime Library Exception. `os/`, `XPC/`, `Dispatch/Darling+NewerSDK.swift`, `Dispatch/include/swift/Runtime/Debug.h` and `tests/` were written for Darling.
 
