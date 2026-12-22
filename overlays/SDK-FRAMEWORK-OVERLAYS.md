@@ -97,3 +97,20 @@ Of the `AVError.Code` values only `unknown` is declared so far, the one that Dar
 
 `tests/avfoundation.swift` covers the accessors and the NSValue bridging. `tests/exact_exports.py
 tests/avfoundation.exports <dylib>` checks that the linked library exports exactly the listed names.
+
+## SpriteKit
+
+`SKColor`, the `SKWarpGeometryGrid` initializer and replacing methods, and the playground quick looks, unmodified.
+`SpriteKitQuickLooks.swift` is the `.gyb` source expanded with `utils/gyb.py --line-directive ''` of the same tag. It needs
+the module map, the AppKit import and the warp grid of the main repository's SpriteKit. Darling's SpriteKit has no
+`_copyImageData`, so each quick look is an empty image.
+Sources: `stdlib/public/Darwin/SpriteKit` at the tag above (Apache License 2.0 with Runtime Library Exception). Built only when the main repository lists
+`SpriteKit` in `DARLING_SWIFT_SDK_OVERLAYS`. `tests/spritekit.swift` and `tests/spritekit.exports` cover it.
+
+## MapKit
+
+`MKCoordinateSpan` bridging to `NSValue`. `NSValue.swift` is the `.gyb` source expanded with
+`utils/gyb.py --line-directive ''` of the same tag. It needs the CoreLocation overlay and the main repository's MapKit
+headers that import the other frameworks' delegate protocols.
+Sources: `stdlib/public/Darwin/MapKit` at the tag above (Apache License 2.0 with Runtime Library Exception). Built only when the main repository lists
+`MapKit` in `DARLING_SWIFT_SDK_OVERLAYS`. `tests/mapkit.swift` and `tests/mapkit.exports` cover it.

@@ -24,6 +24,8 @@ Swift.org toolchains stopped shipping the Darwin SDK overlays, so the copies in 
 | `libswiftOpenCL` | `swift-5.2.2-RELEASE`, `stdlib/public/Darwin/OpenCL`, unmodified | Built when the main repository lists it in `DARLING_SWIFT_SDK_OVERLAYS`; see `SDK-FRAMEWORK-OVERLAYS.md` |
 | `libswiftCloudKit` | `swift-5.2.2-RELEASE`, `stdlib/public/Darwin/CloudKit` | Built when the main repository lists it in `DARLING_SWIFT_SDK_OVERLAYS` and the CoreLocation overlay is built; edits in `SDK-FRAMEWORK-OVERLAYS.md` |
 | `libswiftAVFoundation` | `swift-5.2.2-RELEASE`, `stdlib/public/Darwin/AVFoundation`, `NSValue.swift.gyb` expanded | Built when the main repository lists it in `DARLING_SWIFT_SDK_OVERLAYS`; one `unsignedIntValue` edit (`SDK-FRAMEWORK-OVERLAYS.md`) |
+| `libswiftSpriteKit` | `swift-5.2.2-RELEASE`, `stdlib/public/Darwin/SpriteKit`, unmodified | Built when the main repository lists it in `DARLING_SWIFT_SDK_OVERLAYS`; see `SDK-FRAMEWORK-OVERLAYS.md` |
+| `libswiftMapKit` | `swift-5.2.2-RELEASE`, `stdlib/public/Darwin/MapKit`, unmodified | Built when the main repository lists it in `DARLING_SWIFT_SDK_OVERLAYS`; see `SDK-FRAMEWORK-OVERLAYS.md` |
 
 Sources from the Swift project are licensed under the Apache License v2.0 with Runtime Library Exception. `os/`, `XPC/`, `Dispatch/Darling+NewerSDK.swift`, `Dispatch/include/swift/Runtime/Debug.h` and `tests/` were written for Darling.
 
