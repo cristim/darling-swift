@@ -171,6 +171,10 @@ public struct URLResourceValues {
     /// The time the resource's attributes were last modified.
     public var attributeModificationDate: Date? { return _get(.attributeModificationDateKey) }
     
+    /// The time the resource was added to its parent directory.
+    // Darling: nil (unknown), CoreFoundation has no source for it yet.
+    public var addedToDirectoryDate: Date? { return _get(.addedToDirectoryDateKey) }
+    
     /// Number of hard links to the resource.
     public var linkCount: Int? { return _get(.linkCountKey) }
     
