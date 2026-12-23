@@ -47,6 +47,20 @@ func run() throws {
     output.close()
     check(written.map { [UInt8]($0) } == [0x08] + wire + [0x02, 0x08, 0x02], "delimited stream is \(String(describing: written))")
 
+    // A buffer too small for the message: the write fails and the stream's own error is thrown.
+    var small = [UInt8](repeating: 0, count: 4)
+    small.withUnsafeMutableBufferPointer { buffer in
+        let full = NSOutputStream(toBuffer: buffer.baseAddress!, capacity: 4)!
+        full.open()
+        defer { full.close() }
+        do {
+            try BinaryDelimited.serialize(message: time, to: full)
+            check(false, "a write to a full buffer is an error")
+        } catch {
+            check(!(error is BinaryDelimited.Error), "the stream's error is thrown, got \(error)")
+        }
+    }
+
     let input = NSInputStream(data: Data([0x08] + wire + [0x02, 0x08, 0x02]))!
     input.open()
     defer { input.close() }
