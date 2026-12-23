@@ -45,21 +45,19 @@ foreach(entry IN ITEMS "5.0:10.14.4" "5.1:10.15" "5.6:12.3" "5.8:13.3" "5.9:14.0
 	list(APPEND collections_availability -define-availability "SwiftStdlib ${swift_release}:macOS ${macos_release}")
 endforeach()
 
-# The settings of Package.swift: the package name (the library declares `package` API), the single-module switch, the
-# two traits of Package.swift that the sources test as defines, and its experimental features. AddressableParameters and
+# The settings of Package.swift: the package name (the library declares `package` API), the single-module switch and its
+# experimental and upcoming features. Its traits are all off by default and stay off. AddressableParameters and
 # AddressableTypes are commented out in Package.swift of 1.3.0; they are part of the configuration that the export
-# counts of PROVENANCE.md were measured with, and the compile step checks whether they can go.
+# counts of PROVENANCE.md were measured with.
 # Without library evolution, as for AtomicsInternal: the original library exports no dispatch thunks.
 add_darling_swift_library(CollectionsInternal
 	PRIVATE_FRAMEWORK
 	NO_LIBRARY_EVOLUTION
 	SOURCES ${COLLECTIONS_INTERNAL_SOURCES}
-	MODULES os Foundation XPC CoreFoundation Dispatch ObjectiveC Darwin
 	FLAGS ${overlay_shims}
-		-package-name swift-collections -DCOLLECTIONS_SINGLE_MODULE -DUnstableContainersPreview -DUnstableHashedContainers
+		-package-name swift-collections -DCOLLECTIONS_SINGLE_MODULE
 		-enable-upcoming-feature MemberImportVisibility
 		-enable-experimental-feature BuiltinModule -enable-experimental-feature Lifetimes
 		-enable-experimental-feature InoutLifetimeDependence -enable-experimental-feature SuppressedAssociatedTypes
 		-enable-experimental-feature AddressableParameters -enable-experimental-feature AddressableTypes
-		${collections_availability}
-	LIBRARIES Foundation)
+		${collections_availability})
