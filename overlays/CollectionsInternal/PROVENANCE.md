@@ -4,7 +4,7 @@
 |---|---|
 | Upstream | <https://github.com/apple/swift-collections> |
 | Submodule | `src/external/swift-collections` of the main repository, the upstream repository itself |
-| Tag | 1.3.0 (commit `7b847a3b7008b2dc2f47ca3110d8c782fb2e5c7e`), **provisional**: the release the original library was built from is not known. It is the only tag measured: 26 names missing and 49 extra against the original's export names. 1.4.0, 1.5.1, 1.6.0 and 1.7.0 are untried |
+| Tag | 1.3.0 (commit `7b847a3b7008b2dc2f47ca3110d8c782fb2e5c7e`), **provisional**: the release the original library was built from is not known. Of the two tags built, it is the closer one (see Export names) |
 | Licence | Apache-2.0 with the Runtime Library Exception (`LICENSE.txt` of the checkout) |
 | Use | Ten module directories of `Sources` are compiled as one Swift module `CollectionsInternal` (the package's `COLLECTIONS_SINGLE_MODULE` switch) and linked as `/System/Library/PrivateFrameworks/CollectionsInternal.framework`. No upstream file is copied into this repository and none is rewritten |
 
@@ -17,9 +17,8 @@ the library that the overlay replaces. No Apple binary was disassembled and no p
 `HashTreeCollections`, `HeapModule`, `OrderedCollections`, `RopeModule`, `TrailingElementsModule`. Not compiled: the
 `Collections` umbrella and `SortedCollections` (the original has no sorted types).
 
-Compiler settings (from `Package.swift`): `-package-name swift-collections`, `-DCOLLECTIONS_SINGLE_MODULE`, the traits
-`UnstableContainersPreview` and `UnstableHashedContainers` as defines, the `SwiftStdlib` availability macros, the
-experimental features `BuiltinModule`, `Lifetimes`, `InoutLifetimeDependence`, `SuppressedAssociatedTypes`, the upcoming
+Compiler settings (from `Package.swift`): `-package-name swift-collections`, `-DCOLLECTIONS_SINGLE_MODULE`, the
+`SwiftStdlib` availability macros, the experimental features `BuiltinModule`, `Lifetimes`, `InoutLifetimeDependence`, `SuppressedAssociatedTypes`, the upcoming
 feature `MemberImportVisibility`, and `AddressableParameters`/`AddressableTypes` (commented out upstream, in the
 measured configuration; the compile step checks whether they can go).
 
@@ -30,6 +29,17 @@ their symbols hidden. The original CollectionsInternal exports the Rope and BigS
 (780 of its names), and so does this build, because the modules are one. No symbol has `_RopeModule` or
 `InternalCollectionsUtilities` as its module, so the hidden Foundation copies and this framework do not collide.
 
-## Probe data needed
+## Export names
 
-None known. The release (1.3.0 against a later tag) is decided by the missing/extra counts of the compile step.
+| Tag | missing of 4265 | extra |
+|---|---|---|
+| 1.3.0 | 8 | 12 |
+| 1.4.0 | 56 | 241 |
+
+`tests/swiftpkg-exports.py <binary> tests/collectionsinternal-exports.txt CollectionsInternal` checks the names; the file
+marks the known differences. The load marker that the build adds to every library is not counted.
+
+Missing with 1.3.0: five names of `_HeapSourceCompatibilityShim`, a protocol that no public release that was looked at
+has; `_UnsafeBitSet._Word.allBits` (two names), which is internal in 1.3.0; and
+`UnsafeMutableBufferPointer.initialize(fromContentsOf:)` for a collection. A program that imports one of them cannot
+start. Whether any does is not known.
