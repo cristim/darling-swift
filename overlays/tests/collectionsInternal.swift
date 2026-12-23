@@ -1,8 +1,7 @@
 // Copyright (C) 2026 Lubos Dolezel
 //
 // CollectionsInternal.framework is swift-collections built as one module under that name: a deque, an ordered set,
-// a heap and a bit set behave as documented. Guest test stub: written without a compile, to be built and run by the
-// compile step.
+// a heap and a bit set behave as documented.
 import CollectionsInternal
 import Foundation
 
@@ -32,5 +31,5 @@ var bits = BitSet([1, 5, 9])
 bits.insert(64)
 check(bits.contains(5) && bits.contains(64) && !bits.contains(6) && bits.count == 4, "bit set")
 
-if failures == 0 { print("PASS") }
+if failures == 0 { print("PASS: collectionsInternal") }
 exit(failures == 0 ? 0 : 1)
