@@ -9,7 +9,7 @@
 #
 # The package imports DequeModule and OrderedCollections of swift-collections. Here both are the one module
 # CollectionsInternal, so the seven import lines are rewritten in a copy of the sources in the
-# build directory; the checkout is never written to. Without that module the framework is not built.
+# build directory; the checkout is never written to. Without that module the configuration stops.
 #
 # The export names equal those of the library the Xcode tools bind only without library evolution, as for
 # AtomicsInternal.
@@ -43,13 +43,7 @@ foreach(original IN LISTS async_algorithms_originals)
 	file(READ "${original}" text)
 	string(REGEX REPLACE "(^|\n)import (DequeModule|OrderedCollections)\n" "\\1import CollectionsInternal\n" text "${text}")
 	set(copy "${ASYNC_ALGORITHMS_SOURCE_COPY}/${relative}")
-	set(old "")
-	if (EXISTS "${copy}")
-		file(READ "${copy}" old)
-	endif()
-	if (NOT old STREQUAL text)
-		file(WRITE "${copy}" "${text}")
-	endif()
+	_darling_swift_write_if_different("${copy}" "${text}")
 	set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${original}")
 	list(APPEND ASYNC_ALGORITHMS_INTERNAL_SOURCES "${copy}")
 endforeach()

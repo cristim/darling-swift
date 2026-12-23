@@ -27,13 +27,15 @@ The 691 exported names (names only) chose the version and the settings:
 | 1.1.0 and later | the sources need compiler features the 6.3.3 build does not enable (the MultiProducerSingleConsumer channel) and add types the library lacks | |
 
 1.0.0, 1.0.1 to 1.0.4 export the same 691 names without library evolution; 1.0.4, the last of the series, is pinned.
-The names carry no collections symbols, so the parity does not depend on how CollectionsInternal is built. They
-were measured against upstream swift-collections modules in a scratch build, not against `CollectionsInternal`
-itself.
+The names carry no collections symbols, so the parity does not depend on how CollectionsInternal is built. The table
+was measured against upstream swift-collections modules in a scratch build. Against `CollectionsInternal` from
+swift-collections 1.3.0, CI run 51423098500 of cristim/darling measured 0 missing and 1 extra of 691 names.
 
-`__swift_FORCE_LOAD_$_swiftAsyncAlgorithmsInternal` is the one export beyond the 691 (the load marker that
+That extra one, `__swift_FORCE_LOAD_$_swiftAsyncAlgorithmsInternal`, is the one export beyond the 691 (the load marker that
 `add_darling_swift_library` gives every library).
 
 ## Checks
 
+- `tests/swiftpkg-exports.py <AsyncAlgorithmsInternal binary> tests/asyncalgorithmsinternal-exports.txt AsyncAlgorithmsInternal`:
+  every listed name is exported and no other Swift name is.
 - `tests/asyncAlgorithmsInternal.swift`: behaviour of the algorithms and the channel (guest test).
