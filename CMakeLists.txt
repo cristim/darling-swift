@@ -278,6 +278,10 @@ if (SWIFT_TOOLCHAIN_FOUND)
 	# AtomicsInternal.framework (private): apple/swift-atomics (overlays/AtomicsInternal/PROVENANCE.md).
 	include(overlays/AtomicsInternal/atomics.cmake)
 
+	# InternalSwiftProtobuf, SwiftASN1Internal and CollectionsInternal (private frameworks): swift-protobuf, swift-asn1 and
+	# swift-collections under the module names that Apple's frameworks and Xcode import. PROVENANCE.md of each has the pin.
+	include(overlays/InternalSwiftProtobuf/internalswiftprotobuf.cmake)
+
 
 
 	# DeviceSpecSupport.framework (private): the device specification schema of the CoreDevice frameworks.
