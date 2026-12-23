@@ -64,7 +64,10 @@ check(UTType.png.preferredFilenameExtension == "png", "png preferred extension")
 check(UTType.png.preferredMIMEType == "image/png", "png preferred MIME type")
 check(UTType.png.tags[.filenameExtension]?.contains("png") == true, "png tags list its extension")
 check(UTType.png.tags[.mimeType]?.contains("image/png") == true, "png tags list its MIME type")
-check(UTType.folder.preferredFilenameExtension == nil && UTType.folder.tags.isEmpty, "folder has no tags")
+check(UTType.folder.preferredFilenameExtension == nil && UTType.folder.preferredMIMEType == nil, "folder has no preferred extension or MIME type")
+check(UTType.folder.tags[.filenameExtension] == nil && UTType.folder.tags[.mimeType] == nil, "folder has no extension or MIME type tags")
+// macOS also lists OSType tags.
+check(UTType.folder.tags[UTTagClass(rawValue: "com.apple.ostype")]?.contains("fold") == true, "folder tags list its OSType")
 check(UTTagClass.filenameExtension.rawValue == "public.filename-extension", "filenameExtension tag class")
 check(UTTagClass.mimeType.rawValue == "public.mime-type", "mimeType tag class")
 
@@ -88,12 +91,33 @@ check(UTType._conditionallyBridgeFromObjectiveC(UTType.png._bridgeToObjectiveC()
 
 do {
 	let data = try JSONEncoder().encode([UTType.folder, .png])
-	check(String(decoding: data, as: UTF8.self) == "[\"public.folder\",\"public.png\"]", "UTType encodes as its identifier")
 	check(try JSONDecoder().decode([UTType].self, from: data) == [.folder, .png], "UTType Codable round trip")
+	// What macOS 26.7.3 and 15.8.3 write for a built-in type, and the plain form of the other types.
+	let written = Data(#"[{"constantIndex":60,"identifier":"public.png"},"public.folder"]"#.utf8)
+	check(try JSONDecoder().decode([UTType].self, from: written) == [.png, .folder], "both encoded forms decode")
+	for invalid in [#"[{"identifier":"not a type"}]"#, #"["not a type"]"#, #"[{"identifier":5}]"#, "[{}]", "[5]", "[null]"] {
+		check((try? JSONDecoder().decode([UTType].self, from: Data(invalid.utf8))) == nil, "\(invalid) does not decode")
+	}
 	let tagData = try JSONEncoder().encode([UTTagClass.mimeType])
 	check(try JSONDecoder().decode([UTTagClass].self, from: tagData) == [.mimeType], "UTTagClass Codable round trip")
 } catch {
 	check(false, "Codable threw \(error)")
+}
+
+// NSItemProvider loads by content type.
+do {
+	let provider = NSItemProvider()
+	provider.registerDataRepresentation(forTypeIdentifier: UTType.png.identifier, visibility: .all) { completion in
+		completion(Data([1, 2, 3]), nil)
+		return nil
+	}
+	let done = DispatchSemaphore(value: 0)
+	nonisolated(unsafe) var loaded: Data?
+	_ = provider.loadDataRepresentation(for: .png) { data, _ in
+		loaded = data
+		done.signal()
+	}
+	check(done.wait(timeout: .now() + 10) == .success && loaded == Data([1, 2, 3]), "loadDataRepresentation(for:)")
 }
 
 print("failures=\(failures)")
