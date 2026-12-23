@@ -281,6 +281,7 @@ if (SWIFT_TOOLCHAIN_FOUND)
 	# InternalSwiftProtobuf, SwiftASN1Internal and CollectionsInternal (private frameworks): swift-protobuf, swift-asn1 and
 	# swift-collections under the module names that Apple's frameworks and Xcode import. PROVENANCE.md of each has the pin.
 	include(overlays/InternalSwiftProtobuf/internalswiftprotobuf.cmake)
+	include(overlays/SwiftASN1Internal/swiftasn1internal.cmake)
 
 
 
