@@ -45,11 +45,11 @@ func run() async throws {
     do { for try await _ in failing {}; check(false, "a failed channel throws") } catch { check(error is TestError, "a failed channel throws its error") }
 }
 
-let done = dispatch_semaphore_create(0)
+let done = DispatchSemaphore(value: 0)
 Task {
     do { try await run() } catch { check(false, "unexpected error: \(error)") }
-    dispatch_semaphore_signal(done)
+    done.signal()
 }
-dispatch_semaphore_wait(done, DISPATCH_TIME_FOREVER)
+done.wait()
 if failures == 0 { print("PASS: asyncAlgorithmsInternal") }
 exit(failures == 0 ? 0 : 1)
