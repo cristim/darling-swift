@@ -41,11 +41,11 @@ add_custom_command(
 )
 
 # The settings of swift-protobuf's Package.swift that matter here: the package name (the library declares `package`
-# API), ExistentialAny, and BinaryDelimitedStreams, the condition that compiles the InputStream/OutputStream API.
+# API) and the upcoming feature ExistentialAny.
 add_darling_swift_library(InternalSwiftProtobuf
 	PRIVATE_FRAMEWORK
 	SOURCES ${INTERNAL_PROTOBUF_SOURCES}
 	MODULES os Foundation XPC CoreFoundation Dispatch ObjectiveC Darwin
 	FLAGS ${overlay_shims}
-		-package-name swift-protobuf -enable-experimental-feature ExistentialAny -DBinaryDelimitedStreams
+		-package-name swift-protobuf -enable-upcoming-feature ExistentialAny
 	LIBRARIES Foundation)

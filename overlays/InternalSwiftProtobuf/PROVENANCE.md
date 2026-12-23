@@ -20,8 +20,8 @@ compiled as it is in the checkout. Each change is counted and stops the build wh
 1. `InputStream`/`OutputStream` become `NSInputStream`/`NSOutputStream` (11 names).
 2. `stream.streamError` becomes `stream.streamError()` (3 reads): in the Darling Foundation it is a method.
 
-Compiler settings (from `Package.swift`): `-package-name swift-protobuf`, `-enable-experimental-feature
-ExistentialAny`, `-DBinaryDelimitedStreams`, and the library evolution of `add_darling_swift_library`.
+Compiler settings: `-package-name swift-protobuf` and the upcoming feature `ExistentialAny` (from `Package.swift`), and
+the library evolution of `add_darling_swift_library`.
 
 ## Choosing the tag
 
@@ -36,5 +36,13 @@ Measured against the export names of the original library, on evolution builds w
 | 1.35.1 | 0 | 14 |
 | 1.33.3 | 0 | 5 |
 
-1.33.3 has the fewest of both, so it is the pinned tag. The 40 names missing from 1.37.0 onwards are not in the
-original library. The 5 extra names of 1.33.3 are not exported by it.
+1.33.3 has the fewest of both, so it is the pinned tag. From 1.37.0 on, 40 names of the original library are not
+exported. CI run 51423098500 of cristim/darling measured 0 missing and 5 extra of 5160 names for 1.33.3: the load
+marker that `add_darling_swift_library` gives every library, `AsyncMessageSequence`'s iterator's `nextVarInt` (two
+symbols), and the `RawSpan` forms of `Message.init(serializedBytes:)` and `merge(serializedBytes:)`.
+
+## Checks
+
+- `tests/swiftpkg-exports.py <InternalSwiftProtobuf binary> tests/internalswiftprotobuf-exports.txt InternalSwiftProtobuf`:
+  the export names are the listed ones, with the differences above marked as known.
+- `tests/internalSwiftProtobuf.swift`: behaviour of the library (guest test).
