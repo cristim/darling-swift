@@ -284,6 +284,9 @@ if (SWIFT_TOOLCHAIN_FOUND)
 	include(overlays/SwiftASN1Internal/swiftasn1internal.cmake)
 	include(overlays/CollectionsInternal/collectionsinternal.cmake)
 
+	# AsyncAlgorithmsInternal.framework (private): apple/swift-async-algorithms. After CollectionsInternal, which it links.
+	include(overlays/AsyncAlgorithmsInternal/async-algorithms.cmake)
+
 
 
 	# DeviceSpecSupport.framework (private): the device specification schema of the CoreDevice frameworks.
