@@ -11,7 +11,7 @@
 # name and do not meet the hidden ones.
 
 set(SWIFT_COLLECTIONS_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../swift-collections" CACHE PATH
-	"Checkout of apple/swift-collections (provisional pin 1.3.0, see overlays/CollectionsInternal/PROVENANCE.md)")
+	"Checkout of apple/swift-collections (provisional pin 1.4.0, see overlays/CollectionsInternal/PROVENANCE.md)")
 if (NOT EXISTS "${SWIFT_COLLECTIONS_SOURCE_DIR}/Package.swift")
 	message(FATAL_ERROR "SWIFT_COLLECTIONS_SOURCE_DIR (${SWIFT_COLLECTIONS_SOURCE_DIR}) is not a checkout: "
 		"fetch the submodules (git submodule update --init) or point it at one")
@@ -19,6 +19,7 @@ endif()
 
 # The module directories of the package that make up the single module: every module of Package.swift but the
 # Collections umbrella (which re-exports the others) and SortedCollections (not part of the original library).
+# Imports between them are compiled out, so the module needs no other overlay.
 set(SWIFT_COLLECTIONS_MODULES
 	InternalCollectionsUtilities BasicContainers BitCollections ContainersPreview DequeModule HashTreeCollections
 	HeapModule OrderedCollections RopeModule TrailingElementsModule)
@@ -27,7 +28,7 @@ foreach(module IN LISTS SWIFT_COLLECTIONS_MODULES)
 	set(module_dir "${SWIFT_COLLECTIONS_SOURCE_DIR}/Sources/${module}")
 	if (NOT IS_DIRECTORY "${module_dir}")
 		message(FATAL_ERROR "${module_dir} is not in SWIFT_COLLECTIONS_SOURCE_DIR (${SWIFT_COLLECTIONS_SOURCE_DIR}): "
-			"it is not the release that overlays/CollectionsInternal/collectionsinternal.cmake was made for (1.3.0)")
+			"it is not the release that overlays/CollectionsInternal/collectionsinternal.cmake was made for (1.4.0)")
 	endif()
 	file(GLOB_RECURSE module_sources CONFIGURE_DEPENDS "${module_dir}/*.swift")
 	if (NOT module_sources)
@@ -37,8 +38,9 @@ foreach(module IN LISTS SWIFT_COLLECTIONS_MODULES)
 endforeach()
 
 # The availability macros of Package.swift (the `SwiftStdlib x.y` names its sources use), by the macOS release.
+# 5.7 is not listed: add_darling_swift_library defines it.
 set(collections_availability)
-foreach(entry IN ITEMS "5.0:10.14.4" "5.1:10.15" "5.6:12.3" "5.8:13.3" "5.9:14.0" "5.10:14.4" "6.0:15.0" "6.1:15.4" "6.2:26.0")
+foreach(entry IN ITEMS "5.0:10.14.4" "5.1:10.15" "5.6:12.3" "5.8:13.3" "5.9:14.0" "5.10:14.4" "6.0:15.0" "6.1:15.4" "6.2:26.0" "6.3:26.4")
 	string(REPLACE ":" ";" parts "${entry}")
 	list(GET parts 0 swift_release)
 	list(GET parts 1 macos_release)
@@ -46,9 +48,7 @@ foreach(entry IN ITEMS "5.0:10.14.4" "5.1:10.15" "5.6:12.3" "5.8:13.3" "5.9:14.0
 endforeach()
 
 # The settings of Package.swift: the package name (the library declares `package` API), the single-module switch and its
-# experimental and upcoming features. Its traits are all off by default and stay off. AddressableParameters and
-# AddressableTypes are commented out in Package.swift of 1.3.0; they are part of the configuration that the export
-# counts of PROVENANCE.md were measured with.
+# experimental and upcoming features. Its traits are all off by default and stay off.
 # Without library evolution, as for AtomicsInternal: the original library exports no dispatch thunks.
 add_darling_swift_library(CollectionsInternal
 	PRIVATE_FRAMEWORK
