@@ -39,9 +39,10 @@ without the Swift names needed; a class imported from Objective-C is mangled by 
 | 1.33.3 | 0 | 5 |
 
 1.33.3 has the fewest of both, so it is the pinned tag. From 1.37.0 on, 40 names of the original library are not
-exported. CI run 51423098500 of cristim/darling measured 0 missing and 5 extra of 5160 names for 1.33.3: the load
-marker that `add_darling_swift_library` gives every library, `AsyncMessageSequence`'s iterator's `nextVarInt` (two
-symbols), and the `RawSpan` forms of `Message.init(serializedBytes:)` and `merge(serializedBytes:)`.
+exported. The table counts the load marker that the build gave every library then; it is no longer exported. CI run
+51766916916 of cristim/darling measured 0 missing and 4 extra of 5160 names for 1.33.3 on both CPUs:
+`AsyncMessageSequence`'s iterator's `nextVarInt` (two symbols), and the `RawSpan` forms of
+`Message.init(serializedBytes:)` and `merge(serializedBytes:)`.
 
 The names listed in `tests/internalswiftprotobuf-exports.txt` come from the arm64e slice of the original library only: for x86_64 the check is
 a consistency check of this build against that list, not parity with the original. The macOS build of the original

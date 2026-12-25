@@ -29,10 +29,10 @@ The 691 exported names (names only) chose the version and the settings:
 1.0.0, 1.0.1 to 1.0.4 export the same 691 names without library evolution; 1.0.4, the last of the series, is pinned.
 The names carry no collections symbols, so the parity does not depend on how CollectionsInternal is built. The table
 was measured against upstream swift-collections modules in a scratch build. Against `CollectionsInternal` from
-swift-collections 1.3.0, CI run 51423098500 of cristim/darling measured 0 missing and 1 extra of 691 names.
+swift-collections 1.3.0, CI run 51766916916 of cristim/darling measured 0 missing and 0 extra of 691 names on both CPUs.
 
-That extra one, `__swift_FORCE_LOAD_$_swiftAsyncAlgorithmsInternal`, is the one export beyond the 691 (the load marker that
-`add_darling_swift_library` gives every library).
+The library is therefore built **without library evolution**. Matching names do not prove matching type layouts: a
+client that has field accesses of the original's types inlined could misbehave with this build.
 
 The names listed in `tests/asyncalgorithmsinternal-exports.txt` come from the arm64e slice of the original library only: for x86_64 the check is
 a consistency check of this build against that list, not parity with the original. The macOS build of the original

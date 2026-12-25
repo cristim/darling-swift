@@ -21,9 +21,9 @@ Compiler settings (from `Package.swift`): `-package-name swift-collections`, `-D
 `SwiftStdlib` availability macros, the experimental features `BuiltinModule`, `Lifetimes`, `InoutLifetimeDependence`, `SuppressedAssociatedTypes`, and the
 upcoming feature `MemberImportVisibility`. The library is built **without library evolution**.
 
-The export names below were measured with `AddressableParameters`/`AddressableTypes` also enabled. Both are commented
-out in `Package.swift` and are no longer enabled: judged by reading, no compiled source needs them (the one
-`@_addressable` is in `Ref.swift` under `#if ... && FIXME`). The names have not been measured again since.
+`AddressableParameters`/`AddressableTypes` are commented out in `Package.swift` and not enabled here either. CI run
+51766916916 of cristim/darling built 1.3.0 without them and measured the names below on both CPUs; the numbers are the
+same as with them.
 
 ## Rope and utilities symbols
 
@@ -40,12 +40,16 @@ their symbols hidden. The original CollectionsInternal exports the Rope and BigS
 | 1.4.0 | 56 | 241 |
 
 `tests/swiftpkg-exports.py <binary> tests/collectionsinternal-exports.txt CollectionsInternal` checks the names; the file
-marks the known differences. The load marker that the build adds to every library is not counted.
+marks the known differences.
 
 Missing with 1.3.0: five names of `_HeapSourceCompatibilityShim`, a protocol that no public release that was looked at
 has; `_UnsafeBitSet._Word.allBits` (two names), which is internal in 1.3.0; and
 `UnsafeMutableBufferPointer.initialize(fromContentsOf:)` for a collection. A program that imports one of them cannot
 start. Whether any does is not known.
+
+Extra with 1.3.0: eight methods of `_UnsafeBitSet` that take a `Range<UInt>` (`formUnion`, `formIntersection`,
+`formSymmetricDifference`, `subtract`, `isEqual`, `isSubset`, `isSuperset`, `isDisjoint`), and the getters and property
+descriptors of `BigString.Index._isKnownScalarAligned` and `_isKnownCharacterAligned` (four names).
 
 The release is provisional: 8 names of the original are missing and 12 are extra. Matching names do not prove matching
 type layouts: a client that has field accesses of the original's types inlined could misbehave with this build.
