@@ -282,6 +282,9 @@ if (SWIFT_TOOLCHAIN_FOUND)
 	# AtomicsInternal.framework (private): apple/swift-atomics (overlays/AtomicsInternal/PROVENANCE.md).
 	include(overlays/AtomicsInternal/atomics.cmake)
 
+	# InternalSwiftProtobuf.framework (private): apple/swift-protobuf (overlays/InternalSwiftProtobuf/PROVENANCE.md).
+	include(overlays/InternalSwiftProtobuf/internalswiftprotobuf.cmake)
+
 	# CollectionsInternal.framework (private): apple/swift-collections (overlays/CollectionsInternal/PROVENANCE.md).
 	include(overlays/CollectionsInternal/collectionsinternal.cmake)
 
