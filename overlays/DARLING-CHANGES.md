@@ -237,8 +237,9 @@ becomes an import of `_SwiftFoundationOverlayShims`; `internal import Foundation
 `shims/FoundationOverlayShims.h` declares the three Darling-implemented methods the file calls and Apple's public
 headers lack: `+[NSExpression expressionForSymbolicString:]`, `+[NSExpression _newKeyPathExpressionForString:]` (Swift
 name `_newKeyPathExpression(for:)`) and `-[NSKeyPathExpression initWithOperand:andKeyPath:]`. So upstream's
-`NSKeyPathExpression(operand:andKeyPath:)` line compiles unchanged and keeps the expression's `NSKeyPathExpressionType`
-(a `FUNCTION(...)` expression would change `expressionType` and break Core Data fetch translation).
+`NSKeyPathExpression(operand:andKeyPath:)` line compiles unchanged. The expression type comes from darling-foundation:
+as on macOS, an operand other than SELF gives `NSFunctionExpressionType` with `valueForKeyPath:`
+(darlinghq/darling-foundation#446).
 
 The file also relies on the Swift shapes of Apple's public API (`NSComparisonPredicate.Operator`, the
 `NSCompoundPredicate(andPredicateWithSubpredicates:)` initializers, `NSExpression.expressionType` as a property,
