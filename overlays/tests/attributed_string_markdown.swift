@@ -184,7 +184,12 @@ enum CountAttribute : CodableAttributedStringKey, MarkdownDecodableAttributedStr
     typealias Value = Int
     static let name = "count"
 }
+enum RatioAttribute : CodableAttributedStringKey, MarkdownDecodableAttributedStringKey {
+    typealias Value = Double
+    static let name = "ratio"
+}
 struct TestAttributes : AttributeScope {
+    let ratio: RatioAttribute
     let rainbow: RainbowAttribute
     let count: CountAttribute
     let foundation: AttributeScopes.FoundationAttributes
@@ -237,6 +242,33 @@ do {
     } catch DecodingError.typeMismatch {
         check(true, "an extended attribute of the wrong type throws the decoder's error")
     }
+    // The list is JSON5.
+    for (list, value) in [("0x1F", 31), (".5", 0.5), ("5.", 5), ("+5", 5), ("1e2", 100), ("1 /* c */", 1), ("-Infinity", -Double.infinity)] {
+        let string = try AttributedString(markdown: "^[x](ratio: \(list))", including: TestAttributes.self)
+        check(string.runs.first?[RatioAttribute.self] == value, "the number \(list)")
+    }
+    for (list, value) in [(#"'a\x41'"#, "aA"), (#"'a"b'"#, "a\"b"), (#""q""#, "q"), ("'x',", "x"), (#"'\u0041'"#, "A")] {
+        let string = try AttributedString(markdown: "^[x](rainbow: \(list))", including: TestAttributes.self)
+        check(string.runs.first?[RainbowAttribute.self] == value, "the string \(list)")
+    }
+    check(try AttributedString(markdown: "^[x]({rainbow: 'x'})", including: TestAttributes.self).runs.first?[RainbowAttribute.self] == "x", "a list in braces")
+    for list in ["rainbow: 'x' count: 1", "un-quoted: 1", ",", "rainbow"] {
+        do {
+            _ = try AttributedString(markdown: "^[x](\(list))", including: TestAttributes.self)
+            check(false, "\(list) throws")
+        } catch DecodingError.dataCorrupted {
+            check(true, "\(list) throws")
+        }
+    }
+    // NSAttributedString has another error, and drops values that can't be decoded.
+    do {
+        _ = try NSAttributedString(markdown: bad, options: on)
+        check(false, "NSAttributedString throws for malformed extended attributes")
+    } catch let error as CocoaError {
+        check(error.code == .fileReadCorruptFile, "NSAttributedString throws fileReadCorruptFile (\(error.code.rawValue))")
+    }
+    let dropped = try NSAttributedString(markdown: "^[x](morphology: {partOfSpeech: 'nonsense'})", options: on)
+    check(dropped.string == "x" && dropped.attribute(NSAttributedString.Key("NSMorphology"), at: 0, effectiveRange: nil) == nil, "NSAttributedString drops an invalid value")
     check(String(try AttributedString(markdown: bad).characters) == "x", "malformed extended attributes are ignored without a scope")
     let partial = try AttributedString(markdown: bad, including: TestAttributes.self,
                                        options: .init(allowsExtendedAttributes: true, failurePolicy: .returnPartiallyParsedIfPossible))
