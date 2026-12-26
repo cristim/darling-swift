@@ -67,11 +67,12 @@ extension AttributedString {
     }
 
     public init(markdown: String, options: MarkdownParsingOptions = .init(), baseURL: URL? = nil) throws {
-        try self.init(markdown: markdown, including: AttributeScopes.FoundationAttributes.self, options: options, baseURL: baseURL)
+        var translator = _MarkdownTranslator(scope: AttributeScopes.FoundationAttributes.self, options: options, baseURL: baseURL)
+        self = try translator.translate(Array(markdown.utf8))
     }
 
     public init<S : AttributeScope>(markdown: String, including scope: S.Type, options: MarkdownParsingOptions = .init(), baseURL: URL? = nil) throws {
-        var translator = _MarkdownTranslator(scope: scope, options: options, baseURL: baseURL)
+        var translator = _MarkdownTranslator(scope: scope, options: options._allowingExtendedAttributes, baseURL: baseURL)
         self = try translator.translate(Array(markdown.utf8))
     }
 
@@ -80,12 +81,16 @@ extension AttributedString {
     }
 
     public init(markdown: Data, options: MarkdownParsingOptions = .init(), baseURL: URL? = nil) throws {
-        try self.init(markdown: markdown, including: AttributeScopes.FoundationAttributes.self, options: options, baseURL: baseURL)
+        try self.init(_markdown: markdown, including: AttributeScopes.FoundationAttributes.self, options: options, baseURL: baseURL)
+    }
+
+    public init<S : AttributeScope>(markdown: Data, including scope: S.Type, options: MarkdownParsingOptions = .init(), baseURL: URL? = nil) throws {
+        try self.init(_markdown: markdown, including: scope, options: options._allowingExtendedAttributes, baseURL: baseURL)
     }
 
     /// Invalid UTF-8 is an error, unless the failure policy allows a partial result, in which case cmark replaces
     /// each invalid sequence with U+FFFD.
-    public init<S : AttributeScope>(markdown: Data, including scope: S.Type, options: MarkdownParsingOptions = .init(), baseURL: URL? = nil) throws {
+    private init<S : AttributeScope>(_markdown markdown: Data, including scope: S.Type, options: MarkdownParsingOptions, baseURL: URL?) throws {
         if options.failurePolicy == .throwError && String(data: markdown, encoding: .utf8) == nil {
             throw _MarkdownTranslator.error("The Markdown data is not valid UTF-8")
         }
@@ -98,12 +103,24 @@ extension AttributedString {
     }
 
     public init(contentsOf url: URL, options: MarkdownParsingOptions = .init(), baseURL: URL? = nil) throws {
-        try self.init(contentsOf: url, including: AttributeScopes.FoundationAttributes.self, options: options, baseURL: baseURL)
+        try self.init(markdown: try Data(contentsOf: url), options: options, baseURL: baseURL ?? url)
     }
 
     /// Links resolve against `baseURL`, or against `url` itself when `baseURL` is nil.
     public init<S : AttributeScope>(contentsOf url: URL, including scope: S.Type, options: MarkdownParsingOptions = .init(), baseURL: URL? = nil) throws {
         try self.init(markdown: try Data(contentsOf: url), including: scope, options: options, baseURL: baseURL ?? url)
+    }
+}
+
+@available(macOS 12, iOS 15, tvOS 15, watchOS 8, *)
+extension AttributedString.MarkdownParsingOptions {
+    // QUIRK: The initializers that take a scope decode ^[text](key: value) whatever allowsExtendedAttributes is, even
+    // an explicit false. Those without a scope, and NSAttributedString's, follow the option. Observed with the public
+    // API on macOS 26.7.3 (x86_64); tests/attributed_string_markdown.swift.
+    fileprivate var _allowingExtendedAttributes: Self {
+        var options = self
+        options.allowsExtendedAttributes = true
+        return options
     }
 }
 
@@ -390,6 +407,7 @@ private struct _MarkdownTranslator {
         return try recover(Self.error("Invalid link destination '\(destination)'"))
     }
 
+    /// Under `.throwError` the error of the decoder or of the attribute's key is thrown as it is, like on macOS 26.7.3.
     func extendedAttributes(_ list: String) throws -> AttributeContainer {
         do {
             let decoder = JSONDecoder()
@@ -397,12 +415,12 @@ private struct _MarkdownTranslator {
             let json = try _jsonObject(fromExtendedAttributes: list)
             return try decoder.decode(_ExtendedAttributes.self, from: Data(json.utf8)).container
         } catch {
-            return try recover(Self.error("Invalid extended attributes '\(list)': \(error)")) ?? AttributeContainer()
+            return try recover(error) ?? AttributeContainer()
         }
     }
 
     /// Throws under `.throwError`; otherwise drops what failed and parsing goes on.
-    func recover<T>(_ error: CocoaError) throws -> T? {
+    func recover<T>(_ error: any Error) throws -> T? {
         if options.failurePolicy == .throwError { throw error }
         return nil
     }
@@ -471,7 +489,9 @@ private func _jsonObject(fromExtendedAttributes list: String) throws -> String {
                 json.append(scalars[i])
                 i += 1
             }
-            guard i < scalars.count else { throw _MarkdownTranslator.error("Unterminated string in extended attributes '\(list)'") }
+            guard i < scalars.count else {
+                throw DecodingError.dataCorrupted(.init(codingPath: [], debugDescription: "Unterminated string in extended attributes '\(list)'"))
+            }
             json.append("\"")
             i += 1
         } else if isIdentifierStart(c) {

@@ -189,6 +189,9 @@ struct TestAttributes : AttributeScope {
     let count: CountAttribute
     let foundation: AttributeScopes.FoundationAttributes
 }
+extension AttributeScopes {
+    var test: TestAttributes.Type { TestAttributes.self }
+}
 
 do {
     let source = "a ^[bright](rainbow: 'extreme', count: 3,) b"
@@ -196,15 +199,45 @@ do {
     check(String(extended.characters) == "a bright b", "extended attribute text")
     let run = extended.runs.first { String(extended[$0.range].characters) == "bright" }
     check(run?[RainbowAttribute.self] == "extreme" && run?[CountAttribute.self] == 3, "extended attribute values decoded (JSON5 keys, quotes, trailing comma)")
-    let ignored = try AttributedString(markdown: source, including: TestAttributes.self)
-    check(String(ignored.characters) == "a bright b" && ignored.runs.count == 1, "extended attributes need allowsExtendedAttributes")
+    // The initializers with a scope decode them whatever allowsExtendedAttributes is.
+    func decoded(_ string: AttributedString) -> Bool {
+        String(string.characters) == "a bright b" && string.runs.contains { $0[RainbowAttribute.self] == "extreme" && $0[CountAttribute.self] == 3 }
+    }
+    let off = AttributedString.MarkdownParsingOptions(allowsExtendedAttributes: false)
+    check(decoded(try AttributedString(markdown: source, including: TestAttributes.self)), "a scope decodes extended attributes by default")
+    check(decoded(try AttributedString(markdown: source, including: TestAttributes.self, options: off)), "a scope decodes extended attributes with an explicit false")
+    check(decoded(try AttributedString(markdown: source, including: \.test, options: off)), "a scope's key path does the same")
+    check(decoded(try AttributedString(markdown: Data(source.utf8), including: TestAttributes.self, options: off)), "data with a scope does the same")
+    let file = URL(fileURLWithPath: NSTemporaryDirectory()).appendingPathComponent("attributed_string_markdown.\(getpid()).md")
+    try Data(source.utf8).write(to: file)
+    defer { try? FileManager.default.removeItem(at: file) }
+    check(decoded(try AttributedString(contentsOf: file, including: TestAttributes.self, options: off)), "a file with a scope does the same")
+
+    // Without a scope, and for NSAttributedString, the option decides.
+    let noun = "^[b](morphology: {partOfSpeech: 'noun'})"
+    let on = AttributedString.MarkdownParsingOptions(allowsExtendedAttributes: true)
+    func isNoun(_ string: AttributedString) -> Bool { string.runs.contains { $0.morphology?.partOfSpeech == .noun } }
+    check(isNoun(try AttributedString(markdown: noun, including: \.foundation)), "the Foundation scope decodes by default when it is passed")
+    check(try !isNoun(AttributedString(markdown: noun)) && isNoun(AttributedString(markdown: noun, options: on)), "without a scope the option decides")
+    check(try !isNoun(AttributedString(markdown: Data(noun.utf8))) && isNoun(AttributedString(markdown: Data(noun.utf8), options: on)), "data without a scope: the option decides")
+    try Data(noun.utf8).write(to: file)
+    check(try !isNoun(AttributedString(contentsOf: file)) && isNoun(AttributedString(contentsOf: file, options: on)), "a file without a scope: the option decides")
+    let plainNS = try NSAttributedString(markdown: noun)
+    check(plainNS.attribute(NSAttributedString.Key("NSMorphology"), at: 0, effectiveRange: nil) == nil, "NSAttributedString drops them by default")
     let bad = "^[x](rainbow: 'unterminated)"
     do {
         _ = try AttributedString(markdown: bad, including: TestAttributes.self, options: .init(allowsExtendedAttributes: true))
         check(false, "malformed extended attributes throw")
-    } catch let error as CocoaError {
-        check(error.code.rawValue == NSFormattingError, "malformed extended attributes throw NSFormattingError")
+    } catch DecodingError.dataCorrupted {
+        check(true, "malformed extended attributes throw the decoder's error")
     }
+    do {
+        _ = try AttributedString(markdown: "^[x](rainbow: 5)", including: TestAttributes.self)
+        check(false, "an extended attribute of the wrong type throws")
+    } catch DecodingError.typeMismatch {
+        check(true, "an extended attribute of the wrong type throws the decoder's error")
+    }
+    check(String(try AttributedString(markdown: bad).characters) == "x", "malformed extended attributes are ignored without a scope")
     let partial = try AttributedString(markdown: bad, including: TestAttributes.self,
                                        options: .init(allowsExtendedAttributes: true, failurePolicy: .returnPartiallyParsedIfPossible))
     check(String(partial.characters) == "x" && partial.runs.count == 1, "returnPartiallyParsedIfPossible keeps the text")
