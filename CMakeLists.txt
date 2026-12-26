@@ -181,6 +181,10 @@ if (SWIFT_TOOLCHAIN_FOUND)
 			# The Apple-internal modules these import carry no API the overlay uses (NSNotificationCenter is Darling's).
 			string(REGEX REPLACE "internal import (_ForSwiftFoundation|Foundation_Private[A-Za-z.]*)\n" "" text "${text}")
 		endif()
+		if (file MATCHES "/AttributedStringCodable\\.swift$")
+			# The rope comes from the overlay's own module, not from the one inside Apple's framework.
+			string(REPLACE "@_spi(Unstable) internal import CollectionsInternal" "internal import _RopeModule" text "${text}")
+		endif()
 		if (file MATCHES "/NSPredicateConversion\\.swift$")
 			# The file imports Apple-private modules; a shim header declares the Darling methods it calls (DARLING-CHANGES.md).
 			string(REPLACE "#if canImport(Foundation_Private.NSExpression)" "#if true" text "${text}")
