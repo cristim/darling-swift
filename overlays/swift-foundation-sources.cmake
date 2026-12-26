@@ -24,7 +24,6 @@ set(SWIFT_FOUNDATION_ESSENTIALS_FILES
 	"FoundationEssentials/AttributedString/AttributedString+_InternalRunsSlice.swift"
 	"FoundationEssentials/AttributedString/AttributedString.swift"
 	"FoundationEssentials/AttributedString/AttributedStringAttributeConstrainingBehavior.swift"
-	"FoundationEssentials/AttributedString/AttributedStringCodable.swift"
 	"FoundationEssentials/AttributedString/AttributedSubstring.swift"
 	"FoundationEssentials/AttributedString/Collection Stdlib Defaults.swift"
 	"FoundationEssentials/AttributedString/DiscontiguousAttributedSubstring.swift"
@@ -121,6 +120,7 @@ set(SWIFT_FOUNDATION_INTERNATIONALIZATION_FILES
 # defines the NSObject-based and localized API (CMakeLists.txt writes the copies to the build directory; the only
 # change is that condition).
 set(SWIFT_FOUNDATION_FRAMEWORK_FILES
+	"FoundationEssentials/AttributedString/AttributedStringCodable.swift"
 	"FoundationEssentials/Predicate/Expressions/PredicateEvaluation.swift"
 	"FoundationEssentials/Predicate/Expressions/StringComparison.swift"
 	"FoundationEssentials/Predicate/NSPredicateConversion.swift"
