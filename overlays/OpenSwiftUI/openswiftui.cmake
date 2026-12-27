@@ -321,8 +321,8 @@ file(GLOB_RECURSE osui_orb_swift "${ORB_SRC}/Sources/OpenRenderBox/*.swift")
 file(GLOB_RECURSE osui_orb_shims_swift "${ORB_SRC}/Sources/OpenRenderBoxShims/*.swift")
 list(SORT osui_orb_swift)
 list(SORT osui_orb_shims_swift)
-add_darling_swift_object(OpenRenderBox SOURCES ${osui_orb_swift} MODULES ${osui_overlay_modules} FLAGS ${osui_orb_swift_flags})
-add_darling_swift_object(OpenRenderBoxShims SOURCES ${osui_orb_shims_swift} MODULES OpenRenderBox ${osui_overlay_modules}
+add_darling_swift_object(OpenRenderBox SOURCES ${osui_orb_swift} MODULES ${osui_overlay_modules} QuartzCore FLAGS ${osui_orb_swift_flags})
+add_darling_swift_object(OpenRenderBoxShims SOURCES ${osui_orb_shims_swift} MODULES OpenRenderBox ${osui_overlay_modules} QuartzCore
 	FLAGS ${osui_orb_swift_flags})
 file(GLOB_RECURSE osui_orb_native "${ORB_SRC}/Sources/OpenRenderBoxCxx/*.c" "${ORB_SRC}/Sources/OpenRenderBoxCxx/*.cpp"
 	"${ORB_SRC}/Sources/OpenRenderBoxCxx/*.m" "${ORB_SRC}/Sources/OpenRenderBoxCxx/*.mm")
@@ -334,9 +334,12 @@ set_target_properties(OpenSwiftUIRenderBox PROPERTIES OUTPUT_NAME OpenRenderBox)
 
 # --- OpenCoreGraphicsShims, OpenQuartzCoreShims: the modules SwiftUI re-exports CoreGraphics and QuartzCore through -----------
 
+# Importing one of the SDK's frameworks loads its overlay if that is built by then, and takes the framework without it if it
+# is not. A compile therefore names the overlay modules of the frameworks it imports, here and below: nothing else makes
+# a build from a clean tree wait for them.
 foreach(shim OpenCoreGraphicsShims OpenQuartzCoreShims)
 	file(GLOB_RECURSE osui_shim_swift "${OCG_SRC}/Sources/${shim}/*.swift")
-	add_darling_swift_object(${shim} SOURCES ${osui_shim_swift} MODULES ${osui_overlay_modules}
+	add_darling_swift_object(${shim} SOURCES ${osui_shim_swift} MODULES ${osui_overlay_modules} QuartzCore
 		FLAGS ${overlay_shims} -enable-library-evolution -Onone -DSWIFT_PACKAGE -DOPENCOREGRAPHICS_COREGRAPHICS)
 endforeach()
 
@@ -522,7 +525,7 @@ set(osui_modules Logging OpenObservation AttributeGraph OpenAttributeGraphShims 
 add_darling_swift_object(SwiftUI
 	OBJECT_PER_SOURCE
 	SOURCES ${openswiftuicore_swift_sources} ${openswiftui_swift_sources}
-	MODULES ${osui_modules}
+	MODULES ${osui_modules} AppKit CoreTransferable Symbols
 	FLAGS ${osui_swiftui_flags} -enable-library-evolution -module-link-name swiftSwiftUI
 		-define-availability "SwiftStdlib 5.7:macOS 13.0")
 list(SUBLIST SwiftUI_OBJECT 0 ${openswiftuicore_swift_count} osui_core_objects)
@@ -568,26 +571,50 @@ add_custom_command(
 	DEPENDS ${osui_core_objects} ${osui_ui_objects} "${osui_core_list}" "${osui_ui_list}" "${OPENSWIFTUI_DIR}/export-for-swiftui.py"
 	COMMENT "Exporting from SwiftUICore the names that SwiftUI uses"
 	VERBATIM)
+set(osui_core_alias_objects ${osui_exported_objects} ${osui_core_shim_objects} ${OpenAttributeGraphShims_OBJECT})
+set(osui_ui_alias_objects ${osui_ui_objects} ${osui_ui_shim_objects})
+set(osui_core_alias_objects_list "${CMAKE_CURRENT_BINARY_DIR}/openswiftui-core-alias-objects.txt")
+set(osui_ui_alias_objects_list "${CMAKE_CURRENT_BINARY_DIR}/openswiftui-ui-alias-objects.txt")
+list(JOIN osui_core_alias_objects "\n" lines)
+_darling_swift_write_if_different("${osui_core_alias_objects_list}" "${lines}\n")
+list(JOIN osui_ui_alias_objects "\n" lines)
+_darling_swift_write_if_different("${osui_ui_alias_objects_list}" "${lines}\n")
+set(osui_core_alias_list "${CMAKE_CURRENT_BINARY_DIR}/openswiftui-core-aliases.txt")
+set(osui_ui_alias_list "${CMAKE_CURRENT_BINARY_DIR}/openswiftui-ui-aliases.txt")
+add_custom_command(
+	OUTPUT "${osui_core_alias_list}" "${osui_ui_alias_list}"
+	COMMAND "${OPENSWIFTUI_PYTHON}" "${OPENSWIFTUI_DIR}/filter-alias-list.py"
+		"${OPENSWIFTUI_DIR}/aae-aliases.txt"
+		"${osui_core_alias_objects_list}" "${osui_ui_alias_objects_list}"
+		"${osui_core_alias_list}" "${osui_ui_alias_list}"
+	DEPENDS ${osui_core_alias_objects} ${osui_ui_alias_objects}
+		"${osui_core_alias_objects_list}" "${osui_ui_alias_objects_list}"
+		"${OPENSWIFTUI_DIR}/aae-aliases.txt" "${OPENSWIFTUI_DIR}/filter-alias-list.py"
+	COMMENT "Filtering SwiftUI AAE symbol alias lists"
+	VERBATIM)
+add_custom_target(OpenSwiftUIAliasLists DEPENDS "${osui_core_alias_list}" "${osui_ui_alias_list}")
 set(osui_link_flags -Wl,-flat_namespace -Wl,-undefined,suppress -Wl,-ignore_auto_link -Wl,-weak_library,${osui_combine})
 
 add_darling_swift_library(SwiftUICore
 	FRAMEWORK
 	MODULES ${osui_modules}
 	OBJECTS ${osui_exported_objects} ${osui_core_shim_objects} ${OpenAttributeGraphShims_OBJECT}
-	LINK_FLAGS ${osui_link_flags}
+	LINK_FLAGS ${osui_link_flags} "-Wl,-alias_list,\"${osui_core_alias_list}\""
 	LIBRARIES ${osui_link_libraries})
 add_darling_swift_library(SwiftUI
 	FRAMEWORK
 	MODULES ${osui_modules}
 	OBJECTS ${osui_ui_objects} ${osui_ui_shim_objects}
-	LINK_FLAGS ${osui_link_flags}
+	LINK_FLAGS ${osui_link_flags} "-Wl,-alias_list,\"${osui_ui_alias_list}\""
 	LIBRARIES ${osui_link_libraries})
+set_property(TARGET swiftSwiftUICore APPEND PROPERTY LINK_DEPENDS "${osui_core_alias_list}")
+set_property(TARGET swiftSwiftUI APPEND PROPERTY LINK_DEPENDS "${osui_ui_alias_list}")
 # swiftCoreTransferable: OpenSwiftUI asks canImport(CoreTransferable), so without the order the exports of SwiftUI depend on
 # which of the two is built first.
 set(osui_library_dependencies ${osui_link_dependencies} OpenSwiftUIModules OpenSwiftUILogging OpenSwiftUIObservation
 	AttributeGraph OpenSwiftUIRenderBox swiftCoreTransferable)
-add_dependencies(swiftSwiftUICore ${osui_library_dependencies})
-add_dependencies(swiftSwiftUI swiftSwiftUICore ${osui_library_dependencies})
+add_dependencies(swiftSwiftUICore OpenSwiftUIAliasLists ${osui_library_dependencies})
+add_dependencies(swiftSwiftUI swiftSwiftUICore OpenSwiftUIAliasLists ${osui_library_dependencies})
 foreach(library IN ITEMS swiftSwiftUICore swiftSwiftUI)
 	reexport(${library} OpenSwiftUIStubCoreTransferable
 		"${CMAKE_CURRENT_BINARY_DIR}/libopenswiftui-stub-CoreTransferable.dylib")
@@ -656,6 +683,24 @@ if (COMPONENT_gui)
 			-define-availability "SwiftStdlib 5.7:macOS 13.0")
 
 	osui_stub(UIKit A)
+	set(osui_ui_ios_alias_objects ${osui_ui_alias_objects} ${SwiftUIUIKit_OBJECT})
+	set(osui_ui_ios_alias_objects_list "${CMAKE_CURRENT_BINARY_DIR}/openswiftui-ui-ios-alias-objects.txt")
+	list(JOIN osui_ui_ios_alias_objects "\n" lines)
+	_darling_swift_write_if_different("${osui_ui_ios_alias_objects_list}" "${lines}\n")
+	set(osui_core_ios_alias_list "${CMAKE_CURRENT_BINARY_DIR}/openswiftui-core-ios-aliases.txt")
+	set(osui_ui_ios_alias_list "${CMAKE_CURRENT_BINARY_DIR}/openswiftui-ui-ios-aliases.txt")
+	add_custom_command(
+		OUTPUT "${osui_core_ios_alias_list}" "${osui_ui_ios_alias_list}"
+		COMMAND "${OPENSWIFTUI_PYTHON}" "${OPENSWIFTUI_DIR}/filter-alias-list.py"
+			"${OPENSWIFTUI_DIR}/aae-aliases.txt"
+			"${osui_core_alias_objects_list}" "${osui_ui_ios_alias_objects_list}"
+			"${osui_core_ios_alias_list}" "${osui_ui_ios_alias_list}"
+		DEPENDS ${osui_core_alias_objects} ${osui_ui_ios_alias_objects}
+			"${osui_core_alias_objects_list}" "${osui_ui_ios_alias_objects_list}"
+			"${OPENSWIFTUI_DIR}/aae-aliases.txt" "${OPENSWIFTUI_DIR}/filter-alias-list.py"
+		COMMENT "Filtering SwiftUI iOSSupport AAE symbol alias lists"
+		VERBATIM)
+	add_custom_target(OpenSwiftUIiOSAliasLists DEPENDS "${osui_ui_ios_alias_list}")
 	get_target_property(swiftui_objects swiftSwiftUI SOURCES)
 	get_target_property(swiftui_link_flags swiftSwiftUI LINK_FLAGS)
 	get_target_property(swiftui_libraries swiftSwiftUI LINK_LIBRARIES)
@@ -668,13 +713,19 @@ if (COMPONENT_gui)
 	# re-export SwiftUICore and CoreTransferable.
 	string(REPLACE "-dylib_install_name,/System/Library/" "-dylib_install_name,/System/iOSSupport/System/Library/"
 		swiftui_link_flags "${swiftui_link_flags}")
+	string(REPLACE "${osui_ui_alias_list}" "${osui_ui_ios_alias_list}"
+		swiftui_link_flags "${swiftui_link_flags}")
 	set_target_properties(swiftSwiftUI_iOSSupport PROPERTIES
 		LINKER_LANGUAGE C OUTPUT_NAME "SwiftUI" PREFIX "" SUFFIX ""
 		LINK_FLAGS "${swiftui_link_flags}"
 		LIBRARY_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/iOSSupport")
 	target_link_libraries(swiftSwiftUI_iOSSupport ${swiftui_libraries} OpenSwiftUIStubUIKit)
-	add_dependencies(swiftSwiftUI_iOSSupport swiftSwiftUI swiftSwiftUICore ${osui_link_dependencies} OpenSwiftUIStubUIKit)
+	set_property(TARGET swiftSwiftUI_iOSSupport APPEND PROPERTY LINK_DEPENDS "${osui_ui_ios_alias_list}")
+	add_dependencies(swiftSwiftUI_iOSSupport swiftSwiftUI swiftSwiftUICore OpenSwiftUIiOSAliasLists ${osui_link_dependencies} OpenSwiftUIStubUIKit)
 	add_dependencies(openswiftui swiftSwiftUI_iOSSupport)
+	# As for swiftSwiftUI: what links this framework has to find the libraries that it re-exports.
+	get_target_property(swiftui_interface_options swiftSwiftUI INTERFACE_LINK_OPTIONS)
+	target_link_options(swiftSwiftUI_iOSSupport INTERFACE ${swiftui_interface_options})
 	# An earlier install may have put a link to the macOS framework here.
 	install(CODE "
 		set(_ios_framework \"\$ENV{DESTDIR}${CMAKE_INSTALL_PREFIX}/libexec/darling${swiftui_ios_root}\")
@@ -718,22 +769,23 @@ if (COMPONENT_gui)
         "${CMAKE_INSTALL_PREFIX}/libexec/darling/System/iOSSupport/System/Library/Frameworks/_Translation_SwiftUI.framework")
 endif()
 
+set(TIPKIT_DIR "${CMAKE_CURRENT_SOURCE_DIR}/overlays/TipKit")
+set(TIPKIT_SHARED_SOURCES Tips.swift Store.swift Events.swift EventPredicate.swift DonationTimeRange.swift Options.swift
+    Parameters.swift TipGroup.swift TipTracking.swift TipContent.swift TipShape.swift TipModifiers.swift TipView.swift
+    TipViewStyle.swift PopoverTip.swift)
+set(tipkit_sources)
+foreach(source IN LISTS TIPKIT_SHARED_SOURCES ITEMS TipNSView.swift TipNSPopover.swift)
+    list(APPEND tipkit_sources "${TIPKIT_DIR}/${source}")
+endforeach()
 add_darling_swift_library(TipKit
     FRAMEWORK
-    SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/overlays/TipKit/Tips.swift"
-        "${CMAKE_CURRENT_SOURCE_DIR}/overlays/TipKit/Store.swift"
-        "${CMAKE_CURRENT_SOURCE_DIR}/overlays/TipKit/TipNSPopover.swift"
-        "${CMAKE_CURRENT_SOURCE_DIR}/overlays/TipKit/Events.swift"
-        "${CMAKE_CURRENT_SOURCE_DIR}/overlays/TipKit/EventPredicate.swift"
-        "${CMAKE_CURRENT_SOURCE_DIR}/overlays/TipKit/Options.swift"
-        "${CMAKE_CURRENT_SOURCE_DIR}/overlays/TipKit/TipContent.swift"
-        "${CMAKE_CURRENT_SOURCE_DIR}/overlays/TipKit/PopoverTip.swift"
-        "${CMAKE_CURRENT_SOURCE_DIR}/overlays/TipKit/Parameters.swift"
-        "${CMAKE_CURRENT_SOURCE_DIR}/overlays/TipKit/TipViewStyle.swift"
-        "${CMAKE_CURRENT_SOURCE_DIR}/overlays/TipKit/TipNSView.swift"
+    SOURCES ${tipkit_sources}
     MODULES SwiftUI AppKit Foundation Combine
     FLAGS ${osui_swiftui_test_flags}
     LIBRARIES AppKit Foundation)
 add_dependencies(openswiftui swiftTipKit)
+if (COMPONENT_gui)
+    add_subdirectory("${TIPKIT_DIR}/iOSSupport" TipKit-iOSSupport)
+endif()
 
 include("${OPENSWIFTUI_DIR}/../Charts/charts.cmake")
