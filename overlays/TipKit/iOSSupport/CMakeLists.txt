@@ -45,8 +45,11 @@ set_property(TARGET TipKit_iOSSupport APPEND_STRING PROPERTY LINK_FLAGS
 set(tipkit_modules swiftFoundation swiftObjectiveC swiftCoreGraphics swiftCoreFoundation swiftDispatch swiftDarwin)
 if (TARGET swiftObservation)
 	list(APPEND tipkit_modules swiftObservation)
+	set(tipkit_observation)
+else()
+	set(tipkit_observation "${DARLING_SWIFT_SOURCE_DIR}/libswiftObservation.dylib")
 endif()
 target_link_libraries(TipKit_iOSSupport PRIVATE "${DARLING_SWIFT_SOURCE_DIR}/libswiftCore.dylib"
-	"${DARLING_SWIFT_SOURCE_DIR}/libswift_Concurrency.dylib" swiftSwiftUI_iOSSupport ${tipkit_modules})
+	"${DARLING_SWIFT_SOURCE_DIR}/libswift_Concurrency.dylib" ${tipkit_observation} swiftSwiftUI_iOSSupport ${tipkit_modules})
 add_dependencies(TipKit_iOSSupport swiftSwiftUI_iOSSupport ${tipkit_modules})
 add_dependencies(openswiftui TipKit_iOSSupport)

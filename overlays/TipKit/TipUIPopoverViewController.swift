@@ -29,11 +29,16 @@ public final class TipUIPopoverViewController: UIViewController {
     public required init?(coder: NSCoder) { nil }
 
     public override var popoverPresentationController: UIPopoverPresentationController? {
-        let controller = super.popoverPresentationController
+        super.popoverPresentationController
+    }
+
+    // UIKit uses this one to present the popover, and popoverPresentationController returns the same object.
+    public override var presentationController: UIPresentationController? {
+        let controller = super.presentationController
         // There is a new one each time that the popover is presented.
-        if let controller, controller.delegate == nil {
-            controller.delegate = relay
-            controller.sourceItem = item
+        if let popover = controller as? UIPopoverPresentationController, popover.delegate == nil {
+            popover.delegate = relay
+            popover.sourceItem = item
         }
         return controller
     }
@@ -54,7 +59,7 @@ public final class TipUIPopoverViewController: UIViewController {
 
     public var imageSize: CGSize {
         get { content.imageSize }
-        set { content.imageSize = newValue; resize() }
+        set { content.imageSize = newValue }
     }
 
     public var imageStyle: (any ShapeStyle)? {
@@ -74,12 +79,12 @@ public final class TipUIPopoverViewController: UIViewController {
 
     public var viewStyle: any TipViewStyle {
         get { content.viewStyle }
-        set { content.viewStyle = newValue; resize() }
+        set { content.viewStyle = newValue }
     }
 
     public override func loadView() { view = content }
 
-    /// The size of the tip, while the popover is presented.
+    /// The size of the tip while the popover is presented, unless the application set a size.
     public override var preferredContentSize: CGSize {
         get {
             let size = super.preferredContentSize
@@ -102,10 +107,6 @@ public final class TipUIPopoverViewController: UIViewController {
     private var fittingSize: CGSize {
         let natural = content.intrinsicContentSize
         return natural.width <= 320 ? natural : content.sizeThatFits(CGSize(width: 320, height: 0))
-    }
-
-    private func resize() {
-        if viewIfLoaded?.window != nil { preferredContentSize = fittingSize }
     }
 }
 

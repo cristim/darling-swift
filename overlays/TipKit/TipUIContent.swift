@@ -28,7 +28,7 @@ final class TipUIContent: UIView {
     private let action: @MainActor @Sendable (Tips.Action) -> Void
     private let close: @MainActor @Sendable () -> Void
     private var builtSize: CGSize?
-    // The size for each width, 0 for the natural one: to measure means to draw.
+    // The natural size, for the width 0, and the size for the last width: to measure means to draw.
     private var sizes: [CGFloat: CGSize] = [:]
 
     // The setters do not redraw at once: several of them are usually set together.
@@ -66,6 +66,7 @@ final class TipUIContent: UIView {
     private func size(width: CGFloat) -> CGSize {
         if let known = sizes[width] { return known }
         let size = arrange(width: width > 0 ? width : nil).size
+        sizes = sizes.filter { $0.key == 0 }
         sizes[width] = size
         return size
     }

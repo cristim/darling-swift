@@ -64,6 +64,8 @@ public final class TipGroup: Observable {
     }
 
     /// Each tip that becomes the current one, starting with the current one if there is any.
+    // QUIRK: on macOS a second sequence of the same group, made while a tip was current, got no tip at all. Here every
+    // sequence gets all of them. Tier 2 (black-box), macOS 26.7.3.
     public var currentTipUpdates: some AsyncSequence<any Tip, Never> {
         let key = UUID()
         let (stream, continuation) = AsyncStream<any Tip>.makeStream()

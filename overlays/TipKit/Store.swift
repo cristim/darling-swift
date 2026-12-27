@@ -16,6 +16,8 @@ final class Store: @unchecked Sendable {
     private var pendingReset = false
     private var onScreen: [String: Int] = [:]
     private var onScreenSince: [String: (start: Date, counted: Date)] = [:]
+    // Tips with a MaxDisplayDuration, and those of them whose next check is scheduled.
+    private var limitedIDs: Set<String> = []
     private var durationChecks: Set<String> = []
     private var frequency = Tips.ConfigurationOption.DisplayFrequency.immediate
     private var transientValues: [String: Data] = [:]
@@ -184,6 +186,7 @@ final class Store: @unchecked Sendable {
         if onScreenSince[id] == nil {
             let now = Date()
             onScreenSince[id] = (now, now)
+            if limitedIDs.contains(id) { checkDisplayTime(id, after: Tips.MaxDisplayDuration.shortestDisplay) }
         }
         let isFirst = history.displays[id, default: 0] == 0
         if isFirst { history.lastFirstDisplay = Date() }
@@ -314,24 +317,33 @@ final class Store: @unchecked Sendable {
         saveHistory()
     }
 
-    /// The time until the tip has been displayed for too long. While it is on screen, its status is checked again then,
-    /// and its display time is stored at least once a minute, for a program that ends with the tip on screen.
+    /// The time until the tip has been displayed for too long.
     private func displayTimeLeft(_ id: String, _ limit: TimeInterval) -> TimeInterval {
+        limitedIDs.insert(id)
         let before = limit - (history.durations?[id] ?? 0)
         guard let display = onScreenSince[id] else { return before }
         let shortest = Tips.MaxDisplayDuration.shortestDisplay
         let left = max(before + display.counted.timeIntervalSinceNow, shortest + display.start.timeIntervalSinceNow)
-        if left > 0, durationChecks.insert(id).inserted {
-            DispatchQueue.global().asyncAfter(wallDeadline: .now() + min(left, shortest)) { [self] in
-                lock.lock()
-                durationChecks.remove(id)
-                countDisplayTime(id)
-                generation += 1
-                lock.unlock()
-                refresh()
-            }
-        }
+        if left > 0 { checkDisplayTime(id, after: min(left, shortest)) }
         return left
+    }
+
+    /// Stores the display time and checks the status again after the given time, and then at least once a minute while the
+    /// tip is on screen: a program can end with the tip on screen.
+    private func checkDisplayTime(_ id: String, after delay: TimeInterval) {
+        guard durationChecks.insert(id).inserted else { return }
+        DispatchQueue.global().asyncAfter(wallDeadline: .now() + delay) { [self] in
+            lock.lock()
+            durationChecks.remove(id)
+            countDisplayTime(id)
+            generation += 1
+            lock.unlock()
+            // Schedules an earlier check if the time is up in less than a minute.
+            refresh()
+            lock.lock()
+            if onScreenSince[id] != nil { checkDisplayTime(id, after: Tips.MaxDisplayDuration.shortestDisplay) }
+            lock.unlock()
+        }
     }
 
     private func removeListener(_ key: UUID) {

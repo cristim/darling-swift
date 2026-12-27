@@ -188,8 +188,9 @@ import SwiftUI
 
     // Of these four functions, the ones for single tips win over the ones for all tips, and showing wins over hiding,
     // whichever is called first.
-    // QUIRK: Tier 2 (black-box), macOS 26.7.3, overlays/tests/tipkit_groups.swift. On macOS a call after configure() applies to a
-    // tip only once something else changes its status; here it applies at once.
+    // QUIRK: Tier 2 (black-box), macOS 26.7.3, overlays/tests/tipkit_groups.swift.
+    // On macOS a call after configure() applies to a tip only once something else changes its status (measured with a
+    // separate probe). Here it applies at once.
     public static func hideAllTipsForTesting() {
         Store.shared.force { $0.hidesAll = true }
     }

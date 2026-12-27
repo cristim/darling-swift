@@ -92,6 +92,9 @@ final class Delegate: NSObject, UIPopoverPresentationControllerDelegate {
         check(abs(long.frame.height - narrow.height) <= 1, "Auto Layout gives the height for the width", long.frame)
 
         let source = UIView(frame: CGRect(x: 0, y: 0, width: 20, height: 20))
+        let normal = TipUIPopoverViewController(Full(), sourceItem: source)
+        let used = normal.presentationController as? UIPopoverPresentationController
+        check(used?.delegate != nil && (used?.sourceItem as AnyObject?) === source, "source and delegate as UIKit reads them")
         let popover = TipUIPopoverViewController(Full(), sourceItem: source)
         let presentation = popover.popoverPresentationController
         check(popover.modalPresentationStyle == .popover, "presented as a popover")
