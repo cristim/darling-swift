@@ -10,9 +10,13 @@ final class Store: @unchecked Sendable {
     private var listeners: [UUID: Listener] = [:]
     private var history = History()
     private var generation = 0
-    private var showsAll = false
+    private var testing = Testing()
+    // Invalidated since the process started.
+    private var dismissed: Set<String> = []
     private var pendingReset = false
     private var onScreen: [String: Int] = [:]
+    private var onScreenSince: [String: (start: Date, counted: Date)] = [:]
+    private var durationChecks: Set<String> = []
     private var frequency = Tips.ConfigurationOption.DisplayFrequency.immediate
     private var transientValues: [String: Data] = [:]
     private static let donationLimit = 1000
@@ -23,6 +27,22 @@ final class Store: @unchecked Sendable {
         // Absent from datastores written before these were stored.
         var parameters: [String: Data]?
         var lastFirstDisplay: Date?
+        var durations: [String: TimeInterval]?
+    }
+
+    /// What the functions for testing set.
+    struct Testing {
+        var showsAll = false
+        var hidesAll = false
+        var shown: Set<ObjectIdentifier> = []
+        var hidden: Set<ObjectIdentifier> = []
+
+        /// Whether the tips of a type are shown or hidden, whatever their rules say.
+        func shows(_ type: any Tip.Type) -> Bool? {
+            if shown.contains(ObjectIdentifier(type)) { return true }
+            if hidden.contains(ObjectIdentifier(type)) { return false }
+            return showsAll ? true : hidesAll ? false : nil
+        }
     }
 
     private struct Listener {
@@ -66,6 +86,7 @@ final class Store: @unchecked Sendable {
         // Donations made before configure() are only in memory until now.
         loaded.donations.merge(history.donations) { Array(($0 + $1).suffix(Self.donationLimit)) }
         loaded.displays.merge(history.displays, uniquingKeysWith: +)
+        loaded.durations = (loaded.durations ?? [:]).merging(history.durations ?? [:], uniquingKeysWith: +)
         loaded.lastFirstDisplay = [loaded.lastFirstDisplay, history.lastFirstDisplay].compactMap { $0 }.max()
         self.frequency = frequency
         history = loaded
@@ -87,9 +108,9 @@ final class Store: @unchecked Sendable {
         pendingReset = true
     }
 
-    func showAll() {
+    func force(_ change: (inout Testing) -> Void) {
         lock.lock()
-        showsAll = true
+        change(&testing)
         generation += 1
         lock.unlock()
         refresh()
@@ -160,6 +181,10 @@ final class Store: @unchecked Sendable {
     func appeared(_ id: String) {
         lock.lock()
         onScreen[id, default: 0] += 1
+        if onScreenSince[id] == nil {
+            let now = Date()
+            onScreenSince[id] = (now, now)
+        }
         let isFirst = history.displays[id, default: 0] == 0
         if isFirst { history.lastFirstDisplay = Date() }
         history.displays[id, default: 0] += 1
@@ -173,6 +198,10 @@ final class Store: @unchecked Sendable {
     func disappeared(_ id: String) {
         lock.lock()
         onScreen[id, default: 0] -= 1
+        if onScreen[id, default: 0] <= 0 {
+            countDisplayTime(id)
+            onScreenSince[id] = nil
+        }
         generation += 1
         lock.unlock()
         refresh()
@@ -198,8 +227,9 @@ final class Store: @unchecked Sendable {
 
     func invalidate(_ id: String, reason: Tips.InvalidationReason) {
         lock.lock()
-        // With showAllTipsForTesting() the tip stays available, so every invalidation is reported.
-        guard let location, invalidations[id] == nil || showsAll else { return lock.unlock() }
+        // A tip that was invalidated before can be shown again for testing, and is then dismissed again.
+        guard let location, invalidations[id] == nil || !dismissed.contains(id) else { return lock.unlock() }
+        dismissed.insert(id)
         if invalidations[id] == nil {
             invalidations[id] = reason
             if let data = try? JSONEncoder().encode(invalidations) {
@@ -207,12 +237,6 @@ final class Store: @unchecked Sendable {
             }
         }
         generation += 1
-        if showsAll, let first = invalidations[id] {
-            for (key, listener) in listeners where listener.id == id {
-                listeners[key]?.last = .invalidated(first)
-                listener.stream.yield(.invalidated(first))
-            }
-        }
         lock.unlock()
         refresh()
     }
@@ -221,6 +245,7 @@ final class Store: @unchecked Sendable {
     /// Rules read the store, so they are evaluated without the lock.
     private func withStatus<T>(of tip: any Tip, _ body: (Tips.Status) -> T) -> T {
         let id = tip.id
+        let type = Swift.type(of: (tip as? AnyTip)?.tip ?? tip)
         while true {
             lock.lock()
             let seen = generation
@@ -228,11 +253,13 @@ final class Store: @unchecked Sendable {
             let eligible = tip.rules.allSatisfy { $0.isSatisfied }
             let options = tip.options
             let limit = options.compactMap { ($0 as? Tips.MaxDisplayCount)?.limit }.first
+            let duration = options.compactMap { ($0 as? Tips.MaxDisplayDuration)?.limit }.first
             let ignoresFrequency = options.compactMap { ($0 as? Tips.IgnoresDisplayFrequency)?.ignores }.last ?? false
             lock.lock()
             if seen == generation {
                 defer { lock.unlock() }
-                return body(currentStatus(id, eligible: eligible, limit: limit, ignoresFrequency: ignoresFrequency))
+                return body(currentStatus(id, type, eligible: eligible, limit: limit, duration: duration,
+                                          ignoresFrequency: ignoresFrequency))
             }
             lock.unlock()
         }
@@ -251,10 +278,12 @@ final class Store: @unchecked Sendable {
         }
     }
 
-    private func currentStatus(_ id: String, eligible: Bool, limit: Int?,
-                               ignoresFrequency: Bool) -> Tips.Status {
-        if showsAll, location != nil {
-            return .available
+    private func currentStatus(_ id: String, _ type: any Tip.Type, eligible: Bool, limit: Int?,
+                               duration: TimeInterval?, ignoresFrequency: Bool) -> Tips.Status {
+        // QUIRK: a tip that is shown for testing is pending, and not invalidated, once it is dismissed.
+        // Tier 2 (black-box), macOS 26.7.3, overlays/tests/tipkit_groups.swift.
+        if location != nil, let shows = testing.shows(type) {
+            return shows && !dismissed.contains(id) ? .available : .pending
         }
         if let reason = invalidations[id] {
             return .invalidated(reason)
@@ -263,12 +292,46 @@ final class Store: @unchecked Sendable {
         if let limit, location != nil, history.displays[id, default: 0] >= limit, onScreen[id, default: 0] == 0 {
             return .invalidated(.displayCountExceeded)
         }
+        if let duration, location != nil, displayTimeLeft(id, duration) <= 0 {
+            return .invalidated(.displayDurationExceeded)
+        }
         // The display frequency only holds back tips that have not been displayed yet.
         if !ignoresFrequency, history.displays[id, default: 0] == 0,
            let last = history.lastFirstDisplay, let end = frequency.end(after: last), Date() < end {
             return .pending
         }
         return location != nil && eligible ? .available : .pending
+    }
+
+    /// Adds the time on screen since the last call to the stored display time.
+    private func countDisplayTime(_ id: String) {
+        guard let display = onScreenSince[id] else { return }
+        let now = Date()
+        var durations = history.durations ?? [:]
+        durations[id, default: 0] += max(0, now.timeIntervalSince(display.counted))
+        history.durations = durations
+        onScreenSince[id]?.counted = now
+        saveHistory()
+    }
+
+    /// The time until the tip has been displayed for too long. While it is on screen, its status is checked again then,
+    /// and its display time is stored at least once a minute, for a program that ends with the tip on screen.
+    private func displayTimeLeft(_ id: String, _ limit: TimeInterval) -> TimeInterval {
+        let before = limit - (history.durations?[id] ?? 0)
+        guard let display = onScreenSince[id] else { return before }
+        let shortest = Tips.MaxDisplayDuration.shortestDisplay
+        let left = max(before + display.counted.timeIntervalSinceNow, shortest + display.start.timeIntervalSinceNow)
+        if left > 0, durationChecks.insert(id).inserted {
+            DispatchQueue.global().asyncAfter(wallDeadline: .now() + min(left, shortest)) { [self] in
+                lock.lock()
+                durationChecks.remove(id)
+                countDisplayTime(id)
+                generation += 1
+                lock.unlock()
+                refresh()
+            }
+        }
+        return left
     }
 
     private func removeListener(_ key: UUID) {
