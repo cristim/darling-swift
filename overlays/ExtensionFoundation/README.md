@@ -11,6 +11,13 @@ Mac Catalyst only. Darling's dyld prefers a file on disk over a macOS shared cac
 where a cache has the real one. A zero-export stand-in with the framework install name is built only so that ld64 can record
 the re-export.
 
+## Private query and process
+
+`AppExtensionQuery.swift` adds `_AppExtensionQuery`, `_AppExtensionIdentity` and `_AppExtensionProcess`, which Freeform
+imports. A query's `results` gives one empty set and then stays open until its task is cancelled, and creating a process
+throws `CocoaError.featureUnsupported`. The element type of `results` is assumed to be that of the public
+`AppExtensionIdentity.matching`.
+
 ## ExtensionFoundation protocols
 
 `Protocols.swift`, the framework's second source, declares `AppExtension` (`Configuration`, `configuration`, `init()`) and

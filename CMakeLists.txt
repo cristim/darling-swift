@@ -14,7 +14,7 @@ set(DARLING_SWIFT_RUNTIME_DIR "${CMAKE_CURRENT_SOURCE_DIR}")
 # there is a 64-bit slice (arm64, x86_64 or both) and the OpenSwiftUI submodules of src/external are checked out
 # (nothing is ever downloaded), and otherwise says why it does not; ON stops the configuration when it cannot be built; OFF
 # leaves the configuration as it is without it. Same convention as DARLING_CRYPTOKIT.
-set(DARLING_BUILD_OPENSWIFTUI AUTO CACHE STRING "Build SwiftUI.framework from OpenSwiftUI: AUTO, ON or OFF (the sources are the submodules in src/external)")
+set(DARLING_BUILD_OPENSWIFTUI OFF CACHE STRING "Build SwiftUI.framework from OpenSwiftUI: AUTO, ON or OFF (the sources are the submodules in src/external)")
 set_property(CACHE DARLING_BUILD_OPENSWIFTUI PROPERTY STRINGS AUTO ON OFF)
 if (NOT DARLING_BUILD_OPENSWIFTUI MATCHES "^(AUTO|ON|OFF)$")
 	message(FATAL_ERROR "DARLING_BUILD_OPENSWIFTUI must be AUTO, ON or OFF, not '${DARLING_BUILD_OPENSWIFTUI}'")
@@ -227,6 +227,12 @@ if (SWIFT_TOOLCHAIN_FOUND)
 		FLAGS ${overlay_shims}
 		LIBRARIES Foundation)
 
+	# FeedbackService.framework (private): what Photos, Reminders and Feedback's signatures name. Before Feedback,
+	# which links it.
+	add_darling_swift_library(FeedbackService
+		PRIVATE_FRAMEWORK
+		SOURCES "${OVERLAYS}/FeedbackService/FeedbackService.swift")
+
 	include(overlays/sdk-frameworks.cmake)
 	include(overlays/CoreMediaIO/coremediaio.cmake)
 	include(overlays/RelevanceKit/relevancekit.cmake)
@@ -242,10 +248,15 @@ if (SWIFT_TOOLCHAIN_FOUND)
 	include(overlays/MLCompute/mlcompute.cmake)
 	include(overlays/XCTest/xctest.cmake)
 
+	# AppState.framework (private): the store app state of App Store and Games (see overlays/AppState).
+	add_darling_swift_library(AppState
+		PRIVATE_FRAMEWORK
+		SOURCES "${OVERLAYS}/AppState/AppState.swift")
+
 	add_darling_swift_library(Feedback
 		PRIVATE_FRAMEWORK
-		SOURCES "${OVERLAYS}/Feedback/Feedback.swift"
-		MODULES AppKit Foundation
+		SOURCES "${OVERLAYS}/Feedback/Feedback.swift" "${OVERLAYS}/Feedback/FeedbackEvaluation.swift"
+		MODULES FeedbackService AppKit Foundation
 		LIBRARIES AppKit Foundation
 	)
 
@@ -257,6 +268,11 @@ if (SWIFT_TOOLCHAIN_FOUND)
 		FLAGS ${overlay_shims}
 			-Xcc -fmodule-map-file=${OVERLAYS}/UniversalHID/shims/module.modulemap
 		LIBRARIES Foundation IOKit)
+
+	# TeaDB.framework (private): the names that Stocks and Weather bind from their SQLite layer (see overlays/TeaDB).
+	add_darling_swift_library(TeaDB
+		PRIVATE_FRAMEWORK
+		SOURCES "${OVERLAYS}/TeaDB/TeaDB.swift")
 
 	# ArgumentParserInternal.framework (private): apple/swift-argument-parser (Apache-2.0 with Runtime Library
 	# Exception) at the release of the src/external/swift-argument-parser submodule, compiled under the module name

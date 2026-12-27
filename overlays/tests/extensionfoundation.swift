@@ -53,5 +53,26 @@ struct OpenExtension: AppExtension {
 }
 check(makeConfiguration(OpenExtension.self).accept(connection: NSXPCConnection(serviceName: "any")), "a second conformer with its own Configuration")
 
+// Freeform's private query gives an empty set, then nothing until its task is cancelled.
+actor Answers {
+    private(set) var counts: [Int?] = []
+    func add(_ count: Int?) { counts.append(count) }
+}
+let answers = Answers()
+let waiting = Task {
+    var iterator = _AppExtensionQuery(extensionPointIdentifier: "org.darling.test.none").results.makeAsyncIterator()
+    await answers.add(await iterator.next()?.count)
+    await answers.add(await iterator.next()?.count)
+}
+DispatchQueue.global().asyncAfter(deadline: .now() + 20) {
+    print("FAILED: \(marker): _AppExtensionQuery hung")
+    exit(1)
+}
+try? await Task.sleep(nanoseconds: 1_000_000_000)
+check(await answers.counts == [0], "_AppExtensionQuery gives an empty set, then waits")
+waiting.cancel()
+await waiting.value
+check(await answers.counts == [0, nil], "cancellation ends _AppExtensionQuery")
+
 print(failures == 0 ? "PASS: \(marker)" : "FAILED: \(marker): \(failures)")
 exit(failures == 0 ? 0 : 1)
