@@ -159,15 +159,9 @@ extension CGPath {
 
   public func mutableCopy() -> CGMutablePath? { return CGPathCreateMutableCopy(self) }
 
-  // swift release/5.4 CoreGraphics.swift, lines 599 and 607: the C functions return NULL only for input
-  // that these signatures cannot express, so the result is not optional.
-  public func copy(dashingWithPhase phase: CGFloat, lengths: [CGFloat],
-                   transform: CGAffineTransform = .identity) -> CGPath {
-    return withUnsafePointer(to: transform) {
-      CGPathCreateCopyByDashingPath(self, $0, phase, lengths, lengths.count)!
-    }
-  }
-
+  // swift release/5.4 CoreGraphics.swift, line 607: the C function returns NULL only for input
+  // that this signature cannot express, so the result is not optional.
+  // copy(dashingWithPhase:lengths:transform:) is defined in the extension below.
   public func copy(strokingWithWidth lineWidth: CGFloat, lineCap: CGLineCap, lineJoin: CGLineJoin,
                    miterLimit: CGFloat, transform: CGAffineTransform = .identity) -> CGPath {
     return withUnsafePointer(to: transform) {
