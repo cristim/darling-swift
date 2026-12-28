@@ -499,6 +499,9 @@ foreach(arch IN LISTS osui_archs)
 		"${DARLING_SWIFT_MODULE_DIR}/${arch}/OpenQuartzCoreShims.swiftmodule")
 endforeach()
 add_custom_target(OpenSwiftUIModules DEPENDS ${osui_reexport_modules})
+foreach(overlay IN LISTS osui_overlay_modules ITEMS QuartzCore)
+	add_dependencies(OpenSwiftUIModules swift${overlay})
+endforeach()
 # MODULES names the modules of this build that SwiftUI imports and that have no target named swift<module>: the compile
 # of SwiftUI depends on their .swiftmodule files, so a change to OpenAttributeGraph (a patch, a pin) compiles SwiftUI again
 # against it. (add_dependencies below only orders the targets: SwiftUI used to be left compiled against a module that the
