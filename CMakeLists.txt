@@ -231,6 +231,12 @@ if (SWIFT_TOOLCHAIN_FOUND)
 		FLAGS ${overlay_shims}
 		LIBRARIES Foundation)
 
+	# FeedbackService.framework (private): what Photos, Reminders and Feedback's signatures name. Before Feedback,
+	# which links it.
+	add_darling_swift_library(FeedbackService
+		PRIVATE_FRAMEWORK
+		SOURCES "${OVERLAYS}/FeedbackService/FeedbackService.swift")
+
 	include(overlays/sdk-frameworks.cmake)
 	include(overlays/CoreMediaIO/coremediaio.cmake)
 	include(overlays/SwiftData/swiftdata.cmake)
@@ -255,8 +261,8 @@ if (SWIFT_TOOLCHAIN_FOUND)
 
 	add_darling_swift_library(Feedback
 		PRIVATE_FRAMEWORK
-		SOURCES "${OVERLAYS}/Feedback/Feedback.swift"
-		MODULES AppKit Foundation
+		SOURCES "${OVERLAYS}/Feedback/Feedback.swift" "${OVERLAYS}/Feedback/FeedbackEvaluation.swift"
+		MODULES FeedbackService AppKit Foundation
 		LIBRARIES AppKit Foundation
 	)
 
