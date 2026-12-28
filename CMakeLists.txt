@@ -14,11 +14,13 @@ set(DARLING_SWIFT_RUNTIME_DIR "${CMAKE_CURRENT_SOURCE_DIR}")
 # there is a 64-bit slice (arm64, x86_64 or both) and the OpenSwiftUI submodules of src/external are checked out
 # (nothing is ever downloaded), and otherwise says why it does not; ON stops the configuration when it cannot be built; OFF
 # leaves the configuration as it is without it. Same convention as DARLING_CRYPTOKIT.
-set(DARLING_BUILD_OPENSWIFTUI AUTO CACHE STRING "Build SwiftUI.framework from OpenSwiftUI: AUTO, ON or OFF (the sources are the submodules in src/external)")
+set(DARLING_BUILD_OPENSWIFTUI OFF CACHE STRING "Build SwiftUI.framework from OpenSwiftUI: AUTO, ON or OFF (the sources are the submodules in src/external)")
 set_property(CACHE DARLING_BUILD_OPENSWIFTUI PROPERTY STRINGS AUTO ON OFF)
 if (NOT DARLING_BUILD_OPENSWIFTUI MATCHES "^(AUTO|ON|OFF)$")
 	message(FATAL_ERROR "DARLING_BUILD_OPENSWIFTUI must be AUTO, ON or OFF, not '${DARLING_BUILD_OPENSWIFTUI}'")
 endif()
+# Also when an older cache says AUTO.
+set(DARLING_BUILD_OPENSWIFTUI OFF)
 set(DARLING_OPENSWIFTUI_ENABLED FALSE)
 if (DARLING_BUILD_OPENSWIFTUI STREQUAL "AUTO")
 	if (NOT SWIFT_TOOLCHAIN_FOUND)
@@ -299,6 +301,14 @@ if (SWIFT_TOOLCHAIN_FOUND)
 		MODULES os Foundation XPC CoreFoundation Dispatch ObjectiveC Darwin
 		FLAGS ${overlay_shims}
 		LIBRARIES Foundation)
+
+	# ModelCatalog.framework (private): no model, but real types for Xcode's IDELanguageModelKit.
+	add_darling_swift_library(ModelCatalog
+		PRIVATE_FRAMEWORK
+		SOURCES "${OVERLAYS}/ModelCatalog/ModelCatalog.swift"
+		MODULES CoreFoundation Dispatch ObjectiveC Darwin
+		FLAGS ${overlay_shims}
+		LINK_FLAGS -Wl,-current_version,218.25)
 
 	# CoreDevice uses the XPC coding utilities from Mercury's private framework.
 	set(mercury_remote_flags)
