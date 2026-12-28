@@ -87,7 +87,8 @@ public struct RequestDownloadProgressInformation {
     public let status: AssetSubscriptionStatus
 }
 
-// No key is known. Any is taken, since a caller may unwrap the result; the request then throws.
+// Apple has a case for each key, but their raw values are not known. Any value is taken, since a caller may unwrap the
+// result; the request then throws.
 public enum RequestResourcesKey: RawRepresentable {
     case unknown(String)
     public init?(rawValue: String) { self = .unknown(rawValue) }
@@ -120,7 +121,7 @@ public enum Catalog {
 
     public static func requestDownload(for resources: [any AssetBackedResource], on queue: DispatchQueue?)
         throws -> AsyncStream<RequestDownloadProgressInformation> {
-        AsyncStream { $0.finish() }
+        throw CatalogErrors.AssetErrors.failedToFindAsset(resources.first?.id ?? "")
     }
 
     public static func monitorUpdates(for resources: [any AssetBackedResource], on queue: DispatchQueue?)
