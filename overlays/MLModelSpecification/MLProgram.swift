@@ -1,7 +1,7 @@
 // The ML program part of MLModelSpecification.framework (private), written for Darling: a Swift view of Core ML's
 // MIL.proto (apple/coremltools, mlmodel/format). Names are those Xcode's MPSToolsUI imports, and cases the SDK's
-// .tbd adds to those types. The initialisers are Darling's own, so that values can be made in tests; those of Block and
-// Operation take less, or more, than Apple's. The values only store what they are given.
+// .tbd adds to those types. The initialisers are Darling's own, so that values can be made in tests; some differ from
+// Apple's. The values only store what they are given.
 
 import Foundation
 
