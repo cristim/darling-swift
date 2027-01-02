@@ -134,6 +134,18 @@ extension SPRotationAxis3D {
   public static let z = SPRotationAxis3D(x: 0.0, y: 0.0, z: 1.0)
 }
 
+extension SPEulerAngleOrder {
+  public static var xyz: SPEulerAngleOrder { SPEulerXYZ }
+  public static var zxy: SPEulerAngleOrder { SPEulerZXY }
+
+  @available(*, deprecated, renamed: "xyz")
+  public static var pitchYawRoll: SPEulerAngleOrder { SPEulerPitchYawRoll }
+}
+
+extension SPEulerAngles {
+  public typealias Order = SPEulerAngleOrder
+}
+
 extension SPRotation3D {
   public static let identity = SPRotation3DIdentity
 

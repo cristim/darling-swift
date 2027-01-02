@@ -49,8 +49,10 @@ typedef struct {
 // Use fixed-width enum syntax where standard (ObjC/Swift Clang importer, C++11+,
 // C23+), and fall back to typedef uint32_t + anonymous enum in strict C11 so
 // headers stay warning-free under -Wpedantic while preserving the 32-bit ABI.
+// Keep the enum tagless so Swift's ClangImporter mangles it as the typedef
+// alias So17SPEulerAngleOrdera rather than So17SPEulerAngleOrderV.
 #if defined(__OBJC__) || defined(__cplusplus) || (defined(__STDC_VERSION__) && __STDC_VERSION__ >= 202311L)
-typedef enum SPEulerAngleOrder : uint32_t {
+typedef enum : uint32_t {
     SPEulerXYZ = 1,
     SPEulerZXY = 2,
     SPEulerPitchYawRoll = SPEulerXYZ,
