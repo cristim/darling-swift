@@ -204,6 +204,11 @@ open class _UIHostingView<Content: View>: UIView {
 		input?.follows(touch) == true
 	}
 
+	// Darling's own, asked by UIKitCore _UIKitDispatchScroll on Mac Catalyst to forward scroll wheel deltas.
+	@objc(_darlingScrollByX:y:atPoint:) func _darlingScrollByX(_ dx: CGFloat, y dy: CGFloat, atPoint point: CGPoint) -> Bool {
+		input?.scroll(dx: dx, dy: dy, at: point, on: self) == true
+	}
+
 	deinit {
 		if let mounted {
 			dismantleOnMain(mounted)

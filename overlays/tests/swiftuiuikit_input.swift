@@ -488,6 +488,48 @@ struct Main {
 		passing.removeFromSuperview()
 	}
 
+	@MainActor static func scroll(_ view: UIView, dx: CGFloat, dy: CGFloat, at point: CGPoint) -> Bool {
+		let sel = NSSelectorFromString("_darlingScrollByX:y:atPoint:")
+		guard view.responds(to: sel), let method = class_getInstanceMethod(type(of: view), sel) else { return false }
+		typealias ScrollIMP = @convention(c) (AnyObject, Selector, CGFloat, CGFloat, CGPoint) -> Bool
+		let fn = unsafeBitCast(method_getImplementation(method), to: ScrollIMP.self)
+		return fn(view, sel, dx, dy, point)
+	}
+
+	@MainActor static func testScroll(_ root: UIView) {
+		let nonScrollHost = _UIHostingView(rootView: Color.red)
+		nonScrollHost.frame = CGRect(x: 10, y: 20, width: 200, height: 100)
+		root.addSubview(nonScrollHost)
+		spin(0.3)
+		let rejected = scroll(nonScrollHost, dx: 0, dy: -20, at: CGPoint(x: 50, y: 50))
+		check(!rejected, "non-scrollable _UIHostingView returns false for scroll", rejected)
+		nonScrollHost.removeFromSuperview()
+
+		let scrollContent = ScrollView {
+			VStack(spacing: 0) {
+				Color.red.frame(width: 200, height: 150)
+				Color.green.frame(width: 200, height: 150)
+			}
+		}
+		let scrollHost = _UIHostingView(rootView: scrollContent)
+		scrollHost.frame = CGRect(x: 10, y: 20, width: 200, height: 100)
+		root.addSubview(scrollHost)
+		spin(0.5)
+		let consumed = scroll(scrollHost, dx: 0, dy: -160, at: CGPoint(x: 50, y: 50))
+		spin(0.3)
+		check(consumed && isGreen(pixel(scrollHost, 50, 50)), "_UIHostingView forwards scroll to ScrollView", consumed)
+		scrollHost.removeFromSuperview()
+
+		let controller = UIHostingController(rootView: scrollContent)
+		controller.view.frame = CGRect(x: 10, y: 20, width: 200, height: 100)
+		root.addSubview(controller.view)
+		spin(0.5)
+		let controllerConsumed = scroll(controller.view, dx: 0, dy: -160, at: CGPoint(x: 50, y: 50))
+		spin(0.3)
+		check(controllerConsumed && isGreen(pixel(controller.view, 50, 50)), "ControllerRootView forwards scroll to ScrollView", controllerConsumed)
+		controller.view.removeFromSuperview()
+	}
+
 	@MainActor static func run(_ root: UIView) {
 		testClicks(root)
 		testDragAndMiss(root)
@@ -495,6 +537,7 @@ struct Main {
 		testRemoval(root)
 		testHeldBackBegan(root)
 		testOwnViewAndCell(root)
+		testScroll(root)
 		testWindowDrag(root)
 		print(failures == 0 ? "PASS: swiftuiuikit_input (\(checks) checks)"
 		      : "FAIL: swiftuiuikit_input (\(failures)/\(checks) failed)")

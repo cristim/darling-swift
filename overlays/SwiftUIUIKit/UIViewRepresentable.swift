@@ -164,6 +164,7 @@ class DrawnInputView: UIView {
 	// Overridden by the view that has the layer.
 	fileprivate func send(_ event: CAHostingLayerEvent) -> Bool { false }
 	fileprivate func cancelPresses() {}
+	fileprivate func scrollLayer(by delta: CGSize, at point: CGPoint) -> Bool { false }
 
 	// True keeps the whole touch; the host passes a refused one on. An action may run, and remove the host, inside send.
 	func began(_ touches: Set<UITouch>, on host: UIView) -> Bool {
@@ -202,6 +203,10 @@ class DrawnInputView: UIView {
 
 	// A touch the host has not seen counts as not followed: the layer can't be hit-tested without sending it a press.
 	func follows(_ touch: UITouch) -> Bool { touch === tracked }
+
+	func scroll(dx: CGFloat, dy: CGFloat, at point: CGPoint, on host: UIView) -> Bool {
+		scrollLayer(by: CGSize(width: dx, height: dy), at: host.convert(point, to: self))
+	}
 
 	private func cancel() {
 		tracked = nil
@@ -242,6 +247,8 @@ private final class DrawnContentView<Content: View>: DrawnInputView {
 	override func send(_ event: CAHostingLayerEvent) -> Bool { hosting.send(event: event) }
 
 	override func cancelPresses() { hosting.cancelMousePresses() }
+
+	override func scrollLayer(by delta: CGSize, at point: CGPoint) -> Bool { hosting.scroll(by: delta, at: point) }
 
 	override func layoutSubviews() {
 		super.layoutSubviews()
@@ -332,6 +339,11 @@ private final class ControllerRootView: UIView {
 	// Darling's own, asked when a drag starts under the toolbar: false lets it move the window.
 	@objc(_darlingFollowsTouch:) func _darlingFollowsTouch(_ touch: UITouch) -> Bool {
 		input?.follows(touch) == true
+	}
+
+	// Darling's own, asked by UIKitCore _UIKitDispatchScroll on Mac Catalyst to forward scroll wheel deltas.
+	@objc(_darlingScrollByX:y:atPoint:) func _darlingScrollByX(_ dx: CGFloat, y dy: CGFloat, atPoint point: CGPoint) -> Bool {
+		input?.scroll(dx: dx, dy: dy, at: point, on: self) == true
 	}
 }
 
