@@ -309,6 +309,13 @@ add_darling_swift_library(simd
 	MODULES Dispatch CoreFoundation ObjectiveC Darwin
 	FLAGS ${overlay_shims})
 
+# Spatial: clean-room overlay for the documented Spatial geometry API (SPRotation3D, etc.) built over Darling's simd
+# overlay and overlays/Spatial/shims. Written for Darling from developer.apple.com/documentation/spatial.
+add_darling_swift_library(Spatial
+	SOURCES "${OVERLAYS}/Spatial/Spatial.swift"
+	MODULES simd
+	FLAGS ${overlay_shims} -Xcc -fmodule-map-file=${OVERLAYS}/Spatial/shims/module.modulemap)
+
 # SpriteKit: the SKWarpGeometryGrid calls and the playground quick looks. It imports the AppKit and simd overlays, so
 # this block follows them.
 if (SpriteKit IN_LIST DARLING_SWIFT_SDK_OVERLAYS)
