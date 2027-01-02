@@ -164,6 +164,7 @@ class DrawnInputView: UIView {
 	// Overridden by the view that has the layer.
 	fileprivate func send(_ event: CAHostingLayerEvent) -> Bool { false }
 	fileprivate func cancelPresses() {}
+	fileprivate func sendHover(at point: CGPoint?) {}
 
 	// True keeps the whole touch; the host passes a refused one on. An action may run, and remove the host, inside send.
 	func began(_ touches: Set<UITouch>, on host: UIView) -> Bool {
@@ -208,11 +209,27 @@ class DrawnInputView: UIView {
 		cancelPresses()
 	}
 
+	@objc fileprivate func handleHover(_ recognizer: UIHoverGestureRecognizer) {
+		switch recognizer.state {
+		case .began, .changed:
+			guard window != nil else {
+				sendHover(at: nil)
+				return
+			}
+			sendHover(at: recognizer.location(in: self))
+		default:
+			sendHover(at: nil)
+		}
+	}
+
 	// UIKit goes on sending a touch to a view that left its window, and no action may run then. The touch stays tracked,
 	// so that the rest of it does not reach the next responder; the layer ignores it without a press.
 	override func willMove(toWindow newWindow: UIWindow?) {
 		super.willMove(toWindow: newWindow)
 		cancelPresses()
+		if newWindow == nil {
+			sendHover(at: nil)
+		}
 	}
 }
 
@@ -242,6 +259,8 @@ private final class DrawnContentView<Content: View>: DrawnInputView {
 	override func send(_ event: CAHostingLayerEvent) -> Bool { hosting.send(event: event) }
 
 	override func cancelPresses() { hosting.cancelMousePresses() }
+
+	override func sendHover(at point: CGPoint?) { _ = hosting.hover(at: point) }
 
 	override func layoutSubviews() {
 		super.layoutSubviews()
@@ -274,6 +293,14 @@ private func mountDrawn<Content: View>(_ rootView: Content, into container: UIVi
 	view.frame = container.bounds
 	view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
 	container.addSubview(view)
+	let hover: UIHoverGestureRecognizer?
+	if takesTouches {
+		let recognizer = UIHoverGestureRecognizer(target: view, action: #selector(DrawnInputView.handleHover(_:)))
+		container.addGestureRecognizer(recognizer)
+		hover = recognizer
+	} else {
+		hover = nil
+	}
 	return MountedView(
 		view: view,
 		update: { value in
@@ -285,7 +312,13 @@ private func mountDrawn<Content: View>(_ rootView: Content, into container: UIVi
 		},
 		sizeThatFits: { view.hosting.sizeThatFits(proposedSize(for: $0)) },
 		intrinsicContentSize: { view.hosting.sizeThatFits(.unspecified) },
-		dismantle: { view.removeFromSuperview() }
+		dismantle: { [weak container] in
+			if let hover {
+				container?.removeGestureRecognizer(hover)
+			}
+			view.sendHover(at: nil)
+			view.removeFromSuperview()
+		}
 	)
 }
 

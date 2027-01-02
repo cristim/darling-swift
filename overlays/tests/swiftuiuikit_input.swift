@@ -13,7 +13,7 @@ import UIKit
 
 // The values of UIMHPointerPhase.
 private enum Phase: Int {
-	case down = 0, dragged = 1, up = 2, cancelled = 4
+	case down = 0, dragged = 1, up = 2, moved = 3, cancelled = 4
 }
 
 // Points are in the coordinates of the view they are given with.
@@ -488,6 +488,50 @@ struct Main {
 		passing.removeFromSuperview()
 	}
 
+	@MainActor static func testHover(_ root: UIView) {
+		var hostEvents: [Bool] = []
+		var localPhases: [HoverPhase] = []
+		weak var weakHost: UIView?
+		autoreleasepool {
+			let host = _UIHostingView(
+				rootView: Color.red
+					.frame(width: 200, height: 100)
+					.onHover { hostEvents.append($0) }
+					.onContinuousHover(coordinateSpace: .local) { localPhases.append($0) }
+			)
+			weakHost = host
+			host.frame = CGRect(x: 10, y: 20, width: 200, height: 100)
+			root.addSubview(host)
+			spin(0.4)
+			pointer(.moved, host, 50, 40)
+			pointer(.moved, host, 60, 45)
+			pointer(.moved, host, 260, 40)
+			spin(0.2)
+			check(hostEvents == [true, false], "_UIHostingView forwards hover enter and exit", hostEvents)
+			check(localPhases.first == .active(CGPoint(x: 50, y: 40)), "onContinuousHover reports host-local coords", localPhases)
+			check(localPhases.last == .ended, "onContinuousHover emits .ended on exit", localPhases)
+
+			// Removing a hovered host from its window clears hover via willMove(toWindow: nil).
+			hostEvents.removeAll()
+			pointer(.moved, host, 50, 40)
+			host.removeFromSuperview()
+			spin(0.2)
+			check(hostEvents == [true, false], "removing hovered host exits hover", hostEvents)
+		}
+		check(weakHost == nil, "_UIHostingView deallocates without retain cycle")
+
+		var controllerEvents: [Bool] = []
+		let controller = UIHostingController(rootView: Color.red.frame(width: 200, height: 100).onHover { controllerEvents.append($0) })
+		controller.view.frame = CGRect(x: 10, y: 20, width: 200, height: 100)
+		root.addSubview(controller.view)
+		spin(0.4)
+		pointer(.moved, controller.view, 50, 40)
+		pointer(.moved, controller.view, 260, 40)
+		spin(0.2)
+		check(controllerEvents == [true, false], "ControllerRootView forwards hover enter and exit", controllerEvents)
+		controller.view.removeFromSuperview()
+	}
+
 	@MainActor static func run(_ root: UIView) {
 		testClicks(root)
 		testDragAndMiss(root)
@@ -495,6 +539,7 @@ struct Main {
 		testRemoval(root)
 		testHeldBackBegan(root)
 		testOwnViewAndCell(root)
+		testHover(root)
 		testWindowDrag(root)
 		print(failures == 0 ? "PASS: swiftuiuikit_input (\(checks) checks)"
 		      : "FAIL: swiftuiuikit_input (\(failures)/\(checks) failed)")
